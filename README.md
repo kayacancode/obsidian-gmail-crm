@@ -18,6 +18,12 @@ Keep your people notes in your vault, add your own context, and optionally conne
 - Open personal and shared People graphs inside an Obsidian tab.
 - Optionally enrich people notes with Anthropic using your own API key.
 
+## Explore the hosted People graph
+
+![A selected person in the People graph with relationship context and labeled connections](docs/screenshots/network-profile.jpg)
+
+Follow the [visual tour](docs/screenshots/tour.md) to explore a person’s profile, find contacts for a project, view a shared network, and review booking requests. The screenshots use fictional contacts. You can also [run the sample UI locally](docs/screenshots/README.md).
+
 ## Install
 
 Install from **Settings → Community plugins → Browse** by searching for **People Data Sync**. You can also [open the community listing](https://community.obsidian.md/plugins/gmail-crm).
