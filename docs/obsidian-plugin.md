@@ -1,10 +1,10 @@
-# Gmail CRM for Obsidian
+# People Data Sync for Obsidian
 
 A privacy-first CRM that builds its normal relationship graph from Gmail metadata inside Obsidian. Normal sync does not read email bodies. Optional People Graph cloud features require separate, explicit push or retrieval confirmation and apply the caps and retention rules described in [PRIVACY.md](../PRIVACY.md).
 
 ## What It Does
 
-Gmail CRM syncs your email metadata (sender, recipient, date, subject line, thread structure) and builds:
+People Data Sync syncs your email metadata (sender, recipient, date, subject line, thread structure) and builds:
 
 - **People pages** — one markdown note per contact with frontmatter stats
 - **Company pages** — auto-created stubs linked to people
@@ -24,19 +24,19 @@ Optional deeper Gmail context is a separate confirmation, capped at 50 matching 
 
 ### 1. Install the Plugin
 
-**Via BRAT (recommended for now):**
+**Via BRAT (optional beta installation):**
 1. Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) if you haven't
 2. Add `kayacancode/obsidian-gmail-crm` as a beta plugin
-3. Enable "Gmail CRM" in Community Plugins
+3. Enable "People Data Sync" in Community Plugins
 
 **Manual install:**
 1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/kayacancode/obsidian-gmail-crm/releases)
 2. Create `<vault>/.obsidian/plugins/gmail-crm/` and place the files there
-3. Enable "Gmail CRM" in Community Plugins
+3. Enable "People Data Sync" in Community Plugins
 
 ### 2. Set Up Google OAuth
 
-The plugin needs read-only access to your Gmail metadata. You create your own OAuth credentials — no shared API key, no third-party server.
+Normal sync reads Gmail metadata, using a broader `gmail.readonly` OAuth grant. Calendar and Contacts read scopes are requested at the same time. The plugin includes a shared Desktop OAuth client; access may depend on its Google publication/testing status. You can configure your own credentials using these steps. The separate People graph uses its own hosted service and sign-in.
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
 2. Create a new project (or use an existing one)
@@ -45,21 +45,22 @@ The plugin needs read-only access to your Gmail metadata. You create your own OA
    - For personal Gmail: add your email as a test user
 5. Create **OAuth 2.0 Client ID** → Application type: **Desktop app**
 6. Copy the **Client ID** and **Client Secret**
-7. In Obsidian → Gmail CRM settings:
+7. In Obsidian → People Data Sync settings:
+   - Enable **Use custom Google credentials**
    - Paste Client ID and Client Secret
    - Click **Connect** — a browser window opens for Google sign-in
    - Authorize the app — you'll be redirected back automatically
 
 ### 3. Run Your First Sync
 
-- Open the command palette (Cmd/Ctrl + P) → **Gmail CRM: Sync Gmail contacts**
+- Open the command palette (Cmd/Ctrl + P) → **People Data Sync: Sync contacts**
 - The plugin scans your email metadata and builds the contact index
 - First sync may take a few minutes depending on mailbox size
 - Subsequent syncs are incremental (only new messages)
 
 ### 4. Explore Your CRM
 
-After your first sync, you'll have a **People/** folder with one markdown note per contact. Here's how to make sense of it all:
+Enable **Create contact notes** in plugin settings before syncing to generate people pages. With that option enabled, after your first sync you'll have a configured people folder (by default **People pages/**) with one markdown note per contact. Here's how to make sense of it all:
 
 #### People Pages
 
@@ -96,7 +97,7 @@ The plugin auto-creates stub notes in the **Companies/** folder, linked from peo
 
 #### CRM Base View
 
-Run **Gmail CRM: Create base view** (Cmd/Ctrl + P) to generate `CRM.base` — a sortable, filterable table of all your contacts. It includes 6 pre-built views:
+Run **People Data Sync: Create base view** (Cmd/Ctrl + P) to generate `CRM.base` — a sortable, filterable table of all your contacts. It includes 6 pre-built views:
 
 | View | What It Shows |
 |------|---------------|
@@ -111,7 +112,7 @@ You can sort by any column, filter by company or score range, and click through 
 
 #### Staleness Scores
 
-Run **Gmail CRM: Update staleness scores** to compute relationship scores for every contact. Each person gets:
+Run **People Data Sync: Update staleness scores** to compute relationship scores for every contact. Each person gets:
 
 - **Staleness** (0–100) — how fresh is the relationship?
 - **Strength** (0–100) — how deep and balanced is it overall?
@@ -124,7 +125,7 @@ See [How Scoring Works](#how-scoring-works) below for the full algorithm.
 
 #### Quadrant View
 
-Run **Gmail CRM: Create quadrant view** to generate `_Quadrants.md` — a visual 2×2 grid showing your contacts organized by relationship health:
+Run **People Data Sync: Create quadrant view** to generate `_Quadrants.md` — a visual 2×2 grid showing your contacts organized by relationship health:
 
 ```
          DEVELOPING        │        NURTURE
@@ -143,7 +144,7 @@ Run **Gmail CRM: Create quadrant view** to generate `_Quadrants.md` — a visual
 
 #### Relationship Mapping
 
-Run **Gmail CRM: Map relationships** to build a graph of connections between your contacts. The engine detects relationships from:
+Each successful manual or scheduled contact sync maps relationships locally without AI. You can also run **People Data Sync: Map relationships only (no AI)** to refresh the mapping on demand. The engine detects relationships from:
 
 - Wiki-links between people pages (`[[p- Jane Smith]]` mentioned in another person's page)
 - Shared email threads (introduced-by patterns)
@@ -154,7 +155,7 @@ These edges feed into the strength score and show up in AI-enriched pages under 
 
 #### Calendar Integration
 
-Run **Gmail CRM: Sync calendar** to pull meeting history from Google Calendar. This adds:
+Run **People Data Sync: Sync calendar** to pull meeting history from Google Calendar. This adds:
 
 - Total meetings with each contact
 - Meetings in the last 90 days
@@ -165,19 +166,15 @@ Calendar data feeds into the strength score (up to 20 bonus points) and can over
 
 ## PeopleGraph CLI (optional)
 
-The plugin works on its own. The companion `peoplegraph` CLI can query your local contact index, read your hosted People graph, or use an explicitly connected People key for private context. The [agent onboarding guide](people-agent-onboarding.md) covers these separate access choices.
+The plugin works on its own, but a companion CLI — `peoplegraph` — lets you (and your coding agents) query the contact index from the terminal: fuzzy person lookup, relationship scores, "who do I know at X", reconnect candidates, and duplicate/merge review.
 
-Install the versioned binary and explicitly choose an agent skill destination:
+Install the latest release binary:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -fsSL \
-  https://github.com/kayacancode/obsidian-gmail-crm/releases/download/peoplegraph-v0.3.12/install-peoplegraph.sh \
-  -o install-peoplegraph.sh
-bash install-peoplegraph.sh --skill claude
-~/.local/bin/peoplegraph version
+curl -fsSL https://raw.githubusercontent.com/kayacancode/obsidian-gmail-crm/main/scripts/install-peoplegraph.sh | bash
 ```
 
-This verifies release checksums, installs the binary to `~/.local/bin/peoplegraph`, and installs the skill plus offline guides to `~/.claude/skills/peoplegraph/`. Choose `--skill codex`, `--skill agents`, or `--skill-dir <path>` for another destination; omit skill options for only the binary. For the vault cache, use `peoplegraph --local`; override discovery with `--cache <path>` or `PEOPLEGRAPH_CACHE`. Run `peoplegraph describe` for the installed command surface. Installing the CLI does not connect or grant access to a web account.
+This installs the binary to `~/.local/bin/peoplegraph` and an agent skill to `~/.claude/skills/peoplegraph/` so Claude Code and similar agents know how to drive it. The CLI auto-discovers `contact-index.json` in your Obsidian vault; override with `--cache <path>` or `PEOPLEGRAPH_CACHE`. Run `peoplegraph --help` or `peoplegraph describe` for the full command surface.
 
 ## Commands
 
@@ -191,6 +188,8 @@ This verifies release checksums, installs the binary to `~/.local/bin/peoplegrap
 | Enrich current person | AI-rewrite the current people page (requires Anthropic API key) |
 | Enrich all people pages | AI-rewrite all people pages |
 | Map relationships | Build relationship edges from wiki-links and shared meetings |
+| View people graph | Open the configured web graph, or the hosted People graph if no URL is configured; does not upload data |
+| Push people graph to web | Explicitly publish the local graph to the configured deployment |
 | Sync calendar | Pull Google Calendar meeting history into contact records |
 
 ## How Scoring Works
@@ -357,7 +356,7 @@ MIT — see [LICENSE](../LICENSE).
 
 ## People intelligence workspace
 
-Run **Gmail CRM: Open people intelligence** from the command palette, or select the **people** ribbon icon. This opens a native Obsidian tab alongside your existing Base and graph views.
+Run **People Data Sync: Open people intelligence** from the command palette, or select the **people** ribbon icon. This opens a native Obsidian tab alongside your existing Base and graph views.
 
 - **Attention:** reconnect candidates and recorded activity changes, with explanations and local Important/Later preferences.
 - **Timeline:** a 12-week grid of email metadata and mutually accepted calendar events. Select a cell for the underlying events.
@@ -385,3 +384,9 @@ npm run preview:intelligence
 ```
 
 The preview at `http://127.0.0.1:4178` runs the same renderer with clearly labeled synthetic people, stored separately in browser demo storage. It never opens a real vault. With Playwright available, run `node tests/intelligence.browser.mjs` while the preview is running. Set `PLAYWRIGHT_MODULE` to an external Playwright module path and `CHROME_EXECUTABLE` to a Chrome binary if needed. Browser checks exercise all views, goals persistence, source links, filters, graph/detail consistency, narrow layout, and empty data.
+
+## People graph inside Obsidian
+
+Run **People Data Sync: View people graph** to open the hosted People app in a reusable workspace tab. Use the app’s network selector to explore personal or shared networks. This requires internet and the normal People account and network permissions. The graph URL setting supports your own deployment; leaving it blank uses the hosted People app. Opening this tab does not upload vault data.
+
+**Refresh** reloads the app using the current configured URL. **Open in browser** is available if the deployment blocks embedding or Google sign-in does not work inside Obsidian. Use **Sign in using your browser** in the embedded graph, sign in to People, and explicitly approve the Obsidian connection. Return to Obsidian; the graph signs in automatically. Connection requests expire after five minutes and can be redeemed only once by the requesting tab. This view is the hosted graph, not an offline rendering of vault notes.

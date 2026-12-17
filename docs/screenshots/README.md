@@ -4,19 +4,20 @@ These images show the actual People web UI with fictional people, notes, relatio
 
 ## Run the sample UI
 
-From the repository root:
+From the repository root, initialize the pinned web app and start the preview.
 
 ```bash
-node apps/people-graph/scripts/readme-preview.mjs
+git submodule update --init services
+node docs/screenshots/readme-preview.mjs
 ```
 
 Open `http://127.0.0.1:4318`. If that port is occupied:
 
 ```bash
-PORT=4328 node apps/people-graph/scripts/readme-preview.mjs
+PORT=4328 node docs/screenshots/readme-preview.mjs
 ```
 
-The preview serves the checked-in `apps/people-graph/public/` files. API responses come from `scripts/readme-fixtures.mjs`; edits and simulated actions stay in process memory and reset when the server restarts. It binds only to the loopback address, needs no credentials or dependencies, and blocks external scripts and API requests with a local Content Security Policy.
+The preview serves the pinned `services/apps/people-graph/public/` files. API responses come from `readme-fixtures.mjs`; edits and simulated actions stay in process memory and reset when the server restarts. It binds only to the loopback address, needs no credentials or dependencies, and blocks external scripts and API requests with a local Content Security Policy.
 
 This is a screenshot fixture, not a complete backend or an AI quality test. Suggestions and assessments are authored examples. It does not connect to Google, Granola, or Honcho, send email, or create Calendar events. Source links are fictional placeholders. Peripheral pages and actions outside this tour may be unavailable. Use the normal application tests to validate production behavior.
 
