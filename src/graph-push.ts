@@ -1,3 +1,4 @@
+import { measuredContact, type MeasuredContact } from "../shared/measured-contact";
 import { requestUrl } from "obsidian";
 import type { ContactEdge } from "./types";
 import type { StalenessScore } from "./staleness";
@@ -18,6 +19,7 @@ export interface GraphPushConfig {
 
 /** One contact, resolved by the caller (email + display fields + scores). */
 export interface GraphContactInput {
+ measuredContact?: MeasuredContact | null;
 	role?: string;
 	photoUrl?: string;
 	email: string;
@@ -28,6 +30,8 @@ export interface GraphContactInput {
 }
 
 export interface GraphNodeOut {
+ measuredContact?: MeasuredContact;
+	workspaceIdentities?: Record<string,string>;
 	role?: string;
 	photoUrl?: string;
 	id: string;
@@ -50,6 +54,7 @@ export interface GraphEdgeOut {
 }
 
 export interface GraphPayload {
+	coverage?: {totalContacts:number;publishedContacts:number;excludedContacts:number};
 	pushedAt: string;
 	nodes: GraphNodeOut[];
 	edges: GraphEdgeOut[];
@@ -58,7 +63,7 @@ export interface GraphPayload {
 	themeSignals: GraphThemeSignalOut[];
 }
 
-export interface GraphThemeInput extends LocalThemeCandidate {}
+export type GraphThemeInput = LocalThemeCandidate;
 
 export interface GraphThemeOut {
 	id: string;
@@ -85,26 +90,19 @@ export interface GraphThemeSignalOut {
 
 const MAX_EDGE_CONTEXTS = 5;
 const MAX_CONTEXT_CHARS = 120;
-// The worker rejects pushes near D1's 2MB row cap, and the viewer's force
-// layout has no business rendering 23k nodes anyway. Push the connected graph:
-// everyone with at least one tie, capped by connectivity, shrunk until the
-// serialized payload fits the budget.
-const MAX_NODES = 1500;
+// Keep up to 10k contacts, including isolates. Reduce only when the serialized
+// snapshot exceeds the D1 row budget, and report exact publication coverage.
+const MAX_NODES = 10000;
 const BYTE_BUDGET = 1_600_000;
 const MIN_NODES = 200;
 
-/**
- * Build the push payload. Pure given its inputs; hashing is Web Crypto.
- *
- * Small vaults (fewer contacts than the cap) keep everyone, isolates included.
- * Large vaults keep only the most-connected people, so compare the returned
- * node count to `contacts.length` to report what was pruned.
- */
+/** Build a private, opaque-ID snapshot with explicit coverage counts. */
 export async function buildGraphPayload(
 	contacts: GraphContactInput[],
 	edges: ContactEdge[],
 	salt: string,
 	themeInputs: GraphThemeInput[] = [],
+	workspaces: Array<{id:string;key:string}> = [],
 ): Promise<GraphPayload> {
 	const byEmail = new Map<string, GraphContactInput>();
 	for (const c of contacts) {
@@ -150,11 +148,8 @@ export async function buildGraphPayload(
 	let ctxPerEdge = MAX_EDGE_CONTEXTS;
 	for (;;) {
 		const boundedThemes = limitThemesByPerson(themeInputs, byEmail, themeCandidatesPerPerson);
-		// Under the cap, everyone fits (isolates included). Over it, only the
-		// connected make the cut — an isolate can't out-rank a connected node.
-		const kept = byEmail.size <= cap
-			? byConnectivity
-			: byConnectivity.slice(0, cap).filter((email) => (wdeg.get(email) ?? 0) > 0);
+		// Preserve isolates as well as connected people within the publication budget.
+		const kept = byConnectivity.slice(0, cap);
 		const keptSet = new Set(kept);
 
 		const nodes: GraphNodeOut[] = [];
@@ -162,6 +157,8 @@ export async function buildGraphPayload(
 			const c = byEmail.get(email)!;
 			nodes.push({
 				id: await idFor(email),
+                ...(measuredContact(c.measuredContact)?{measuredContact:measuredContact(c.measuredContact)!}:{}),
+                ...(workspaces.length ? {workspaceIdentities:Object.fromEntries(await Promise.all(workspaces.map(async w=>[w.id,await workspaceIdentity(w.key,email)] as const)))} : {}),
 				name: c.name,
 				role: c.role?.slice(0, 200),
 				photoUrl: safeGraphPhoto(c.photoUrl),
@@ -190,6 +187,7 @@ export async function buildGraphPayload(
 		const pushedAt = new Date().toISOString();
 		const { themes, themeSignals } = await graphThemesFor(keptSet, boundedThemes, idFor, salt, pushedAt);
 		const payload: GraphPayload = {
+			coverage:{totalContacts:byEmail.size,publishedContacts:nodes.length,excludedContacts:byEmail.size-nodes.length},
 			pushedAt,
 			nodes,
 			edges: edgesOut,
@@ -351,4 +349,25 @@ function hex(bytes: Uint8Array): string {
 export function safeGraphPhoto(value?: string): string | undefined {
 	if (!value) return undefined;
 	try { const u = new URL(value); return u.protocol === "https:" && (u.hostname === "googleusercontent.com" || u.hostname.endsWith(".googleusercontent.com")) && !u.username && !u.password && !u.href.includes("@") ? u.href : undefined; } catch { return undefined; }
+}
+
+/** Only opted-in shared workspaces receive matching identifiers. */
+export async function fetchMatchingWorkspaces(config:GraphPushConfig):Promise<Array<{id:string;key:string}>>{
+ const res=await requestUrl({url:`${config.url.replace(/\/$/, "")}/api/matching-workspaces`,method:'GET',headers:{Authorization:`Bearer ${config.token}`},throw:false});
+ if(res.status===404)return []; // Compatible with an older self-hosted viewer.
+ if(res.status!==200)throw new Error(`Could not prepare shared identity matching (${res.status}). Retry the push.`);
+ const value=res.json as {workspaces?:unknown};
+ if(!value || !Array.isArray(value.workspaces) || value.workspaces.length>8)throw new Error('Invalid shared matching configuration');
+ const workspaces: Array<{id:string;key:string}> = [];
+ for(const raw of value.workspaces as unknown[]){
+  if(!raw || typeof raw!=='object')throw new Error('Invalid shared matching configuration');
+  const item=raw as Record<string,unknown>;
+  if(typeof item.id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(item.id)||typeof item.key!=='string'||!item.key)throw new Error('Invalid shared matching configuration');
+  workspaces.push({id:item.id,key:item.key});
+ }
+ return workspaces;
+}
+export async function workspaceIdentity(key:string,email:string):Promise<string>{
+ const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return hex(new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode(email.trim().toLowerCase()))));
 }

@@ -5,7 +5,7 @@ export async function requestUrl(options: unknown):Promise<unknown> {
 }
 export class Plugin {}
 export class ItemView {}
-export class PluginSettingTab {}
+export class PluginSettingTab { updates = 0; update() { this.updates++; } }
 export class Setting {}
 export class Notice {
  setMessage(_message: string) {}
@@ -14,3 +14,4 @@ export class Notice {
 export class TFile {}
 export class TFolder {}
 export const normalizePath = (path:string)=>path;
+export const debounce = <T extends unknown[]>(fn:(...args:T)=>unknown)=>(...args:T)=>{ fn(...args); };

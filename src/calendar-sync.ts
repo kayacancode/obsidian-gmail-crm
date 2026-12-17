@@ -9,6 +9,7 @@ interface CalendarAttendee {
 	responseStatus: "accepted" | "declined" | "tentative" | "needsAction";
 	organizer?: boolean;
 	self?: boolean;
+	displayName?: string;
 }
 
 interface CalendarEvent {
@@ -47,7 +48,7 @@ export async function syncCalendarData(
 	onInteractions?: (events: Interaction[]) => Promise<void>
 ): Promise<void> {
 	if (!settings.accessToken) {
-		console.warn("[Gmail CRM] Calendar sync skipped — no access token");
+		console.warn("[People Data Sync] Calendar sync skipped — no access token");
 		return;
 	}
 
@@ -56,13 +57,13 @@ export async function syncCalendarData(
 		stats = await fetchCalendarStats(settings, (userEmail ?? "").toLowerCase());
 	} catch (e: unknown) {
 		const msg = e instanceof Error ? e.message : String(e);
-		console.warn(`[Gmail CRM] Calendar sync failed (non-fatal): ${msg}`);
+		console.warn(`[People Data Sync] Calendar sync failed (non-fatal): ${msg}`);
 		return;
 	}
 	// Persistence failures must reach the caller; only optional API failures are non-fatal.
 	await onInteractions?.([...stats.values()].flatMap(s => s.events));
 	mergeCalendarStats(contacts, stats);
-	console.log(`[Gmail CRM] Calendar sync complete — updated ${stats.size} contacts`);
+	console.debug(`[People Data Sync] Calendar sync complete — updated ${stats.size} contacts`);
 }
 
 async function getHeaders(settings: GmailCrmSettings): Promise<Record<string, string>> {
@@ -70,6 +71,31 @@ async function getHeaders(settings: GmailCrmSettings): Promise<Record<string, st
 	// before invoking calendar sync via the GmailApi instance). We just use
 	// the current access token.
 	return { Authorization: `Bearer ${settings.accessToken}` };
+}
+
+/** Raw invites from now to `days` ahead, expanded from recurrences; the brief filters them. */
+export async function fetchUpcomingInvites(settings: GmailCrmSettings, days: number): Promise<CalendarEvent[]> {
+	const headers = await getHeaders(settings);
+	const now = new Date();
+	const invites: CalendarEvent[] = [];
+	let pageToken: string | undefined;
+	do {
+		const params = new URLSearchParams({
+			timeMin: now.toISOString(),
+			timeMax: new Date(now.getTime() + days * 86_400_000).toISOString(),
+			maxResults: "250",
+			singleEvents: "true",
+			orderBy: "startTime",
+			fields: "items(id,summary,start,attendees,status),nextPageToken",
+		});
+		if (pageToken) params.set("pageToken", pageToken);
+		const resp = await requestUrl({ url: `${CALENDAR_API_BASE}/calendars/primary/events?${params.toString()}`, headers, throw: false });
+		if (resp.status < 200 || resp.status >= 300) throw new Error(`Calendar API HTTP ${resp.status}`);
+		const data = resp.json as CalendarListResponse;
+		invites.push(...(data.items ?? []));
+		pageToken = data.nextPageToken;
+	} while (pageToken);
+	return invites;
 }
 
 async function fetchCalendarStats(
@@ -111,7 +137,7 @@ async function fetchCalendarStats(
 			throw new Error(`Calendar API HTTP ${resp.status}: ${(resp.text ?? "").slice(0, 300)}`);
 		}
 
-		const data: CalendarListResponse = resp.json;
+		const data = resp.json as CalendarListResponse;
 		const events = data.items ?? [];
 
 		for (const event of events) {
@@ -154,7 +180,7 @@ async function fetchCalendarStats(
 				}
 
 				if (event.id && ownerAccepted && attendee.responseStatus === "accepted") {
-					stat.events.push({ id: event.id, email, date: eventDate.toISOString(), kind: "meeting", title: event.summary ?? "Calendar meeting", sourceId: event.id });
+					stat.events.push({ id: event.id, email, date: eventDate.toISOString(), kind: "meeting", title: event.summary ?? "Calendar meeting", sourceId: event.id, ...(attendee.displayName?.trim() ? { name: attendee.displayName.trim() } : {}) });
 				}
 				stat.meetings++;
 

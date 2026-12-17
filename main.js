@@ -4,9 +4,6 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __esm = (fn, res) => function __init() {
-  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-};
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -29,647 +26,643 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// src/types.ts
-var CONTACT_INDEX_SCHEMA_VERSION, DEFAULT_SETTINGS;
-var init_types = __esm({
-  "src/types.ts"() {
-    CONTACT_INDEX_SCHEMA_VERSION = 1;
-    DEFAULT_SETTINGS = {
-      clientId: "",
-      clientSecret: "",
-      useCustomOAuth: false,
-      accessToken: "",
-      refreshToken: "",
-      tokenExpiry: 0,
-      syncIntervalMinutes: 60,
-      maxResults: 500,
-      createContactNotes: false,
-      contactNotesFolder: "People pages",
-      vaultOwnerName: "",
-      peopleFolder: "People pages",
-      companiesFolder: "Companies",
-      anthropicApiKey: "",
-      harperModel: "claude-sonnet-4-6",
-      enrichOnSync: false,
-      blockedDomains: "",
-      autoUpdateStaleness: true,
-      stalenessUpdateInterval: 0,
-      // 0 = only after sync, not on its own timer
-      excludeCategories: "promotions,social",
-      // skip promo and social by default
-      excludeLabels: "",
-      // user-configured labels to skip
-      scorePushUrl: "",
-      scorePushEmail: "",
-      scorePushApiKey: "",
-      autoPushScores: true,
-      graphPushUrl: "",
-      graphPushToken: "",
-      graphPushSalt: "",
-      // generated on first push
-      debugScoring: false,
-      lastSyncAt: 0,
-      lastScoredAt: 0,
-      fetchContactPhotos: false
-    };
-  }
-});
-
-// src/gmail-api.ts
-var gmail_api_exports = {};
-__export(gmail_api_exports, {
-  GmailApi: () => GmailApi,
-  SHARED_CLIENT_ID: () => SHARED_CLIENT_ID,
-  SHARED_CLIENT_SECRET: () => SHARED_CLIENT_SECRET
-});
-var import_obsidian, GOOGLE_AUTH_URL, GOOGLE_TOKEN_URL, GMAIL_API_BASE, SCOPES, REDIRECT_URI, SHARED_CLIENT_ID, SHARED_CLIENT_SECRET, RSVP_SUBJECT_PATTERN, AUTOMATED_EMAIL_PATTERN, AUTOMATED_DOMAINS, GmailApi;
-var init_gmail_api = __esm({
-  "src/gmail-api.ts"() {
-    import_obsidian = require("obsidian");
-    init_types();
-    GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-    GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
-    GMAIL_API_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
-    SCOPES = [
-      "https://www.googleapis.com/auth/gmail.readonly",
-      "https://www.googleapis.com/auth/calendar.events.readonly",
-      "https://www.googleapis.com/auth/contacts.readonly",
-      "https://www.googleapis.com/auth/contacts.other.readonly"
-    ].join(" ");
-    REDIRECT_URI = "http://127.0.0.1:42813/callback";
-    SHARED_CLIENT_ID = "726397126192-kuv4nprnrumuekateh37t3abne2r5893.apps.googleusercontent.com";
-    SHARED_CLIENT_SECRET = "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";
-    RSVP_SUBJECT_PATTERN = /\b(invitation|invited|rsvp|calendar invite|meeting invite|you're invited|save the date|event)\b/i;
-    AUTOMATED_EMAIL_PATTERN = /^(noreply|no-reply|donotreply|do-not-reply|notifications?|updates?|support|info|hello|team|news|newsletter|mailer|digest|alerts?|billing|receipts?|feedback|marketing|sales|admin|system|automated|bounce|postmaster|webmaster)@/i;
-    AUTOMATED_DOMAINS = /* @__PURE__ */ new Set([
-      // Cloud / SaaS
-      "dropbox.com",
-      "dropboxmail.com",
-      "google.com",
-      "accounts.google.com",
-      "docs.google.com",
-      "amazonses.com",
-      "amazonaws.com",
-      "aws.amazon.com",
-      "microsoft.com",
-      "sharepointonline.com",
-      // Dev tools
-      "github.com",
-      "gitlab.com",
-      "bitbucket.org",
-      "vercel.com",
-      "netlify.com",
-      "heroku.com",
-      "circleci.com",
-      "travis-ci.com",
-      // Newsletters / content
-      "substack.com",
-      "substackmail.com",
-      "readwise.io",
-      "medium.com",
-      "mailchimp.com",
-      "sendgrid.net",
-      "sendgrid.com",
-      "mailgun.org",
-      "mandrillapp.com",
-      "constantcontact.com",
-      "hubspot.com",
-      "hubspotmail.com",
-      // Productivity / signing
-      "dropboxsign.com",
-      "hellosign.com",
-      "docusign.net",
-      "docusign.com",
-      "pandadoc.com",
-      "adobesign.com",
-      // Social
-      "facebookmail.com",
-      "linkedin.com",
-      "twitter.com",
-      "x.com",
-      "instagrammail.com",
-      "tiktok.com",
-      // Payments / commerce
-      "paypal.com",
-      "stripe.com",
-      "squareup.com",
-      "shopify.com",
-      "intuit.com",
-      "quickbooks.intuit.com",
-      // Scheduling / calendar
-      "calendly.com",
-      "savvycal.com",
-      "cal.com",
-      // Project management
-      "notion.so",
-      "asana.com",
-      "trello.com",
-      "monday.com",
-      "clickup.com",
-      "jira.atlassian.com",
-      "atlassian.com",
-      "atlassian.net",
-      // Design
-      "figma.com",
-      "canva.com",
-      // Other common services
-      "zoom.us",
-      "loom.com",
-      "slack.com",
-      "slackbot.com",
-      "intercom.io",
-      "intercom-mail.com",
-      "zendesk.com",
-      "eventbrite.com",
-      "meetup.com"
-    ]);
-    GmailApi = class {
-      // lock to prevent parallel refreshes
-      constructor(settings, onSettingsUpdate) {
-        this.refreshPromise = null;
-        this.settings = settings;
-        this.onSettingsUpdate = onSettingsUpdate;
-      }
-      updateSettings(settings) {
-        this.settings = settings;
-      }
-      effectiveClientId() {
-        if (this.settings.useCustomOAuth && this.settings.clientId) {
-          return this.settings.clientId;
-        }
-        return SHARED_CLIENT_ID;
-      }
-      effectiveClientSecret() {
-        if (this.settings.useCustomOAuth && this.settings.clientSecret) {
-          return this.settings.clientSecret;
-        }
-        return SHARED_CLIENT_SECRET;
-      }
-      getAuthUrl() {
-        const params = new URLSearchParams({
-          client_id: this.effectiveClientId(),
-          redirect_uri: REDIRECT_URI,
-          response_type: "code",
-          scope: SCOPES,
-          access_type: "offline",
-          prompt: "consent"
-        });
-        return `${GOOGLE_AUTH_URL}?${params.toString()}`;
-      }
-      async exchangeCode(code) {
-        var _a;
-        const resp = await this.apiRequest({
-          url: GOOGLE_TOKEN_URL,
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            code,
-            client_id: this.effectiveClientId(),
-            client_secret: this.effectiveClientSecret(),
-            redirect_uri: REDIRECT_URI,
-            grant_type: "authorization_code"
-          }).toString()
-        });
-        const data = resp.json;
-        await this.onSettingsUpdate({
-          accessToken: data.access_token,
-          refreshToken: (_a = data.refresh_token) != null ? _a : this.settings.refreshToken,
-          tokenExpiry: Date.now() + data.expires_in * 1e3
-        });
-      }
-      async refreshAccessToken() {
-        const resp = await this.apiRequest({
-          url: GOOGLE_TOKEN_URL,
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: this.effectiveClientId(),
-            client_secret: this.effectiveClientSecret(),
-            refresh_token: this.settings.refreshToken,
-            grant_type: "refresh_token"
-          }).toString()
-        });
-        const data = resp.json;
-        await this.onSettingsUpdate({
-          accessToken: data.access_token,
-          tokenExpiry: Date.now() + data.expires_in * 1e3
-        });
-      }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      async apiRequest(options, retries = 5) {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _i;
-        const url = typeof options === "string" ? options : options.url;
-        const reqOptions = typeof options === "string" ? { url: options, throw: false } : { ...options, throw: false };
-        let resp;
-        try {
-          resp = await (0, import_obsidian.requestUrl)(reqOptions);
-        } catch (e) {
-          const err = e;
-          console.error(`[Gmail CRM] Network error`, { url, error: err });
-          throw new Error((_a = err == null ? void 0 : err.message) != null ? _a : "Network request failed");
-        }
-        if (resp.status >= 200 && resp.status < 300) {
-          return resp;
-        }
-        const isRateLimit = resp.status === 429 || resp.status === 403 && ((_b = resp.text) != null ? _b : "").includes("rateLimitExceeded");
-        if (isRateLimit && retries > 0) {
-          const attempt = 6 - retries;
-          const backoff = Math.min(attempt * 15e3, 6e4);
-          console.warn(`[Gmail CRM] Rate limited, retrying in ${backoff / 1e3}s (${retries} retries left)`);
-          await this.sleep(backoff);
-          return this.apiRequest(options, retries - 1);
-        }
-        if (resp.status === 401 && retries > 0) {
-          console.warn(`[Gmail CRM] Token expired, refreshing and retrying...`);
-          try {
-            if (!this.refreshPromise) {
-              this.refreshPromise = this.refreshAccessToken().finally(() => {
-                this.refreshPromise = null;
-              });
-            }
-            await this.refreshPromise;
-            if (typeof options !== "string" && options.headers) {
-              options.headers["Authorization"] = `Bearer ${this.settings.accessToken}`;
-            }
-            return this.apiRequest(options, retries - 1);
-          } catch (refreshErr) {
-            console.error(`[Gmail CRM] Token refresh failed`, refreshErr);
-          }
-        }
-        if ((resp.status === 500 || resp.status === 503) && retries > 0) {
-          const backoff = Math.min((6 - retries) * 5e3, 3e4);
-          console.warn(`[Gmail CRM] Server error ${resp.status}, retrying in ${backoff / 1e3}s (${retries} retries left)`);
-          await this.sleep(backoff);
-          return this.apiRequest(options, retries - 1);
-        }
-        const status = resp.status;
-        const rawBody = (_c = resp.text) != null ? _c : "";
-        console.error(`[Gmail CRM] API request failed`, {
-          url,
-          status,
-          body: rawBody,
-          headers: resp.headers
-        });
-        let detail = "";
-        if (rawBody) {
-          try {
-            const parsed = JSON.parse(rawBody);
-            detail = (_h = (_g = (_e = (_d = parsed == null ? void 0 : parsed.error) == null ? void 0 : _d.message) != null ? _e : parsed == null ? void 0 : parsed.error_description) != null ? _g : (_f = parsed == null ? void 0 : parsed.error) == null ? void 0 : _f.status) != null ? _h : JSON.stringify(parsed).slice(0, 300);
-          } catch (e) {
-            detail = rawBody.slice(0, 300);
-          }
-        }
-        if (!detail) {
-          const hints = {
-            401: "Token expired or invalid. Try disconnecting and reconnecting.",
-            403: "Access denied. Check that: (1) Gmail API is enabled in Google Cloud Console, (2) your OAuth consent screen has your email as a test user, (3) the gmail.metadata scope is approved.",
-            404: "Endpoint not found. The Gmail API may not be enabled.",
-            429: "Rate limited by Google. Wait a few minutes and try again."
-          };
-          detail = (_i = hints[status]) != null ? _i : `HTTP ${status}`;
-        }
-        throw new Error(`HTTP ${status}: ${detail}`);
-      }
-      sleep(ms) {
-        return new Promise((resolve) => setTimeout(resolve, ms));
-      }
-      async getHeaders() {
-        if (Date.now() >= this.settings.tokenExpiry - 6e4) {
-          if (!this.refreshPromise) {
-            this.refreshPromise = this.refreshAccessToken().finally(() => {
-              this.refreshPromise = null;
-            });
-          }
-          await this.refreshPromise;
-        }
-        return { Authorization: `Bearer ${this.settings.accessToken}` };
-      }
-      /** Refresh the access token if it is about to expire. For callers that hit Google APIs directly. */
-      async ensureFreshToken() {
-        await this.getHeaders();
-      }
-      async getUserEmail() {
-        const headers = await this.getHeaders();
-        const resp = await this.apiRequest({
-          url: `${GMAIL_API_BASE}/profile`,
-          headers
-        });
-        return resp.json.emailAddress;
-      }
-      async fetchAllMessageIds(maxResults, afterDate) {
-        var _a, _b;
-        const headers = await this.getHeaders();
-        const allMessages = [];
-        let pageToken;
-        const unlimited = maxResults <= 0;
-        if (afterDate) {
-          console.info(
-            "[Gmail CRM] Incremental sync uses local message-cache filtering because gmail.metadata does not support server-side q=after filters.",
-            { afterDate }
-          );
-        }
-        while (unlimited || allMessages.length < maxResults) {
-          const remaining = unlimited ? 100 : maxResults - allMessages.length;
-          const params = new URLSearchParams({
-            maxResults: String(Math.min(100, remaining))
-          });
-          if (pageToken) params.set("pageToken", pageToken);
-          const excludes = [];
-          const cats = ((_a = this.settings.excludeCategories) != null ? _a : "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
-          for (const cat of cats) {
-            excludes.push(`-category:${cat}`);
-          }
-          const labels = ((_b = this.settings.excludeLabels) != null ? _b : "").split(",").map((l) => l.trim()).filter(Boolean);
-          for (const label of labels) {
-            excludes.push(`-label:${label}`);
-          }
-          for (const domain of this.blockedDomains) {
-            excludes.push(`-from:${domain}`);
-          }
-          const q = excludes.join(" ");
-          if (q) params.set("q", q);
-          const resp = await this.apiRequest({
-            url: `${GMAIL_API_BASE}/messages?${params.toString()}`,
-            headers
-          });
-          const data = resp.json;
-          if (!data.messages) break;
-          allMessages.push(...data.messages);
-          pageToken = data.nextPageToken;
-          if (!pageToken) break;
-        }
-        return allMessages;
-      }
-      async fetchMessageMetadata(messageId) {
-        const headers = await this.getHeaders();
-        const resp = await this.apiRequest({
-          url: `${GMAIL_API_BASE}/messages/${messageId}?format=METADATA&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`,
-          headers
-        });
-        return resp.json;
-      }
-      async buildContactIndex(maxResults, onProgress, existingIndex, messageCache, onCheckpoint, onInteractions) {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
-        const userEmail = await this.getUserEmail();
-        const afterDate = (_a = messageCache == null ? void 0 : messageCache.lastSync) != null ? _a : void 0;
-        const cachedIds = new Set((_b = messageCache == null ? void 0 : messageCache.processedIds) != null ? _b : []);
-        const allMessageIds = await this.fetchAllMessageIds(maxResults, afterDate);
-        const newMessageIds = allMessageIds.filter((m) => !cachedIds.has(m.id));
-        const contacts = existingIndex ? JSON.parse(JSON.stringify(existingIndex.contacts)) : {};
-        const edges = (_c = existingIndex == null ? void 0 : existingIndex.edges) != null ? _c : [];
-        let interactions = [];
-        const threadStates = /* @__PURE__ */ new Map();
-        if (existingIndex && newMessageIds.length > 0) {
-          for (const [key, c] of Object.entries(contacts)) {
-            threadStates.set(key, /* @__PURE__ */ new Map());
-          }
-        }
-        const BATCH_SIZE = 10;
-        const BATCH_DELAY_MS = 100;
-        const CHECKPOINT_INTERVAL = 2e3;
-        const processedIds = new Set((_d = messageCache == null ? void 0 : messageCache.processedIds) != null ? _d : []);
-        let lastCheckpoint = 0;
-        for (let i = 0; i < newMessageIds.length; i += BATCH_SIZE) {
-          const batch = newMessageIds.slice(i, i + BATCH_SIZE);
-          const results = await Promise.all(
-            batch.map((m) => this.fetchMessageMetadata(m.id))
-          );
-          for (const msg of results) {
-            const event = this.processMessage(msg, userEmail, contacts, threadStates);
-            if (event) interactions.push(event);
-          }
-          for (const m of batch) processedIds.add(m.id);
-          const done = Math.min(i + BATCH_SIZE, newMessageIds.length);
-          onProgress == null ? void 0 : onProgress(done, newMessageIds.length);
-          if (onCheckpoint && done - lastCheckpoint >= CHECKPOINT_INTERVAL) {
-            lastCheckpoint = done;
-            this.finalizeContactMetrics(contacts, threadStates);
-            const checkpointIndex = {
-              schemaVersion: 1,
-              lastSync: (/* @__PURE__ */ new Date()).toISOString(),
-              userEmail,
-              contacts,
-              edges: (_e = existingIndex == null ? void 0 : existingIndex.edges) != null ? _e : []
-            };
-            const checkpointCache = {
-              lastSync: (/* @__PURE__ */ new Date()).toISOString(),
-              processedIds: [...processedIds]
-            };
-            await (onInteractions == null ? void 0 : onInteractions(interactions));
-            interactions = [];
-            await onCheckpoint(checkpointIndex, checkpointCache);
-          }
-          if (i + BATCH_SIZE < newMessageIds.length) {
-            await this.sleep(BATCH_DELAY_MS);
-          }
-        }
-        if (newMessageIds.length > 0) {
-          this.finalizeContactMetrics(contacts, threadStates);
-        }
-        console.log(`[Gmail CRM] Sync complete`, {
-          mode: afterDate ? "incremental" : "full",
-          afterDate: afterDate != null ? afterDate : "n/a",
-          totalListed: allMessageIds.length,
-          alreadyCached: allMessageIds.length - newMessageIds.length,
-          newProcessed: newMessageIds.length,
-          totalContacts: Object.keys(contacts).length
-        });
-        const sorted = Object.values(contacts).sort((a, b) => b.totalExchanges - a.totalExchanges);
-        for (const c of sorted.slice(0, 20)) {
-          console.log(`[Gmail CRM] Contact: ${c.name} <${c.email}>`, {
-            exchanges: c.totalExchanges,
-            sent: c.sentCount,
-            received: c.receivedCount,
-            threads: (_f = c.threadCount) != null ? _f : 0,
-            backAndForth: (_g = c.backAndForthThreads) != null ? _g : 0,
-            maxDepth: (_h = c.maxThreadDepth) != null ? _h : 0,
-            lastDepth: (_i = c.lastThreadDepth) != null ? _i : 0,
-            rsvpOnly: (_j = c.rsvpOnlyThreads) != null ? _j : 0,
-            firstContact: c.firstContact,
-            lastContact: c.lastContact,
-            domain: c.domain
-          });
-        }
-        for (const m of allMessageIds) {
-          cachedIds.add(m.id);
-        }
-        const updatedCache = {
-          processedIds: Array.from(cachedIds),
-          lastSync: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        await (onInteractions == null ? void 0 : onInteractions(interactions));
-        return {
-          index: {
-            schemaVersion: CONTACT_INDEX_SCHEMA_VERSION,
-            lastSync: (/* @__PURE__ */ new Date()).toISOString(),
-            userEmail,
-            contacts,
-            edges
-          },
-          cache: updatedCache
-        };
-      }
-      processMessage(msg, userEmail, contacts, threadStates) {
-        var _a;
-        const headers = msg.payload.headers;
-        const from = this.getHeader(headers, "From");
-        const to = this.getHeader(headers, "To");
-        const subject = (_a = this.getHeader(headers, "Subject")) != null ? _a : "";
-        const date = new Date(parseInt(msg.internalDate)).toISOString();
-        const threadId = msg.threadId;
-        const fromParsed = this.parseEmailAddress(from != null ? from : "");
-        const toParsed = this.parseEmailAddress(to != null ? to : "");
-        if (!fromParsed) return;
-        const isSent = fromParsed.email.toLowerCase() === userEmail.toLowerCase();
-        if (isSent && toParsed) {
-          if (this.isFiltered(toParsed.email)) {
-            console.debug(`[Gmail CRM] Filtered out: ${toParsed.email}`);
-            return;
-          }
-          this.upsertContact(contacts, threadStates, toParsed, date, subject, threadId, "sent");
-          return { id: msg.id, email: toParsed.email, date, kind: "email", direction: "sent", title: subject, sourceId: threadId };
-        } else if (!isSent) {
-          if (this.isFiltered(fromParsed.email)) {
-            console.debug(`[Gmail CRM] Filtered out: ${fromParsed.email}`);
-            return;
-          }
-          this.upsertContact(contacts, threadStates, fromParsed, date, subject, threadId, "received");
-          return { id: msg.id, email: fromParsed.email, date, kind: "email", direction: "received", title: subject, sourceId: threadId };
-        }
-      }
-      isFiltered(email) {
-        var _a;
-        const lower = email.toLowerCase();
-        const domain = (_a = lower.split("@")[1]) != null ? _a : "";
-        if (AUTOMATED_EMAIL_PATTERN.test(lower)) return true;
-        if (AUTOMATED_DOMAINS.has(domain)) return true;
-        if (this.blockedDomains.has(domain)) return true;
-        return false;
-      }
-      get blockedDomains() {
-        var _a;
-        const raw = (_a = this.settings.blockedDomains) != null ? _a : "";
-        return new Set(
-          raw.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean)
-        );
-      }
-      upsertContact(contacts, threadStates, parsed, date, subject, threadId, direction) {
-        var _a, _b;
-        const key = parsed.email.toLowerCase();
-        const domain = (_b = (_a = parsed.email.split("@")[1]) == null ? void 0 : _a.toLowerCase()) != null ? _b : "";
-        if (!contacts[key]) {
-          contacts[key] = {
-            name: parsed.name || parsed.email,
-            email: parsed.email,
-            lastContact: date,
-            firstContact: date,
-            sentCount: 0,
-            receivedCount: 0,
-            totalExchanges: 0,
-            subjects: [],
-            lastSubject: "",
-            domain
-          };
-        }
-        const c = contacts[key];
-        if (parsed.name && (!c.name || c.name === c.email)) {
-          c.name = parsed.name;
-        }
-        if (date > c.lastContact) {
-          c.lastContact = date;
-          if (subject) c.lastSubject = subject;
-        }
-        if (date < c.firstContact) c.firstContact = date;
-        if (direction === "sent") c.sentCount++;
-        else c.receivedCount++;
-        c.totalExchanges++;
-        if (subject && c.subjects.length < 10) {
-          c.subjects.push(subject);
-        }
-        let contactThreads = threadStates.get(key);
-        if (!contactThreads) {
-          contactThreads = /* @__PURE__ */ new Map();
-          threadStates.set(key, contactThreads);
-        }
-        let thread = contactThreads.get(threadId);
-        if (!thread) {
-          thread = { sent: 0, received: 0, subject, lastDate: date };
-          contactThreads.set(threadId, thread);
-        }
-        if (direction === "sent") thread.sent++;
-        else thread.received++;
-        if (date > thread.lastDate) {
-          thread.lastDate = date;
-          if (subject) thread.subject = subject;
-        }
-      }
-      // Finalize metadata pattern signals (thread count, back-and-forth, RSVP-only)
-      // into the persisted Contact records. See task #4 — metadata heuristics per
-      // John Borthwick's feedback: focus on patterns, not email content.
-      finalizeContactMetrics(contacts, threadStates) {
-        for (const [key, threads] of threadStates) {
-          const contact = contacts[key];
-          if (!contact) continue;
-          let maxDepth = 0;
-          let backAndForth = 0;
-          let rsvpOnly = 0;
-          let lastThreadDepth = 0;
-          let latestDate = "";
-          for (const state of threads.values()) {
-            const depth = state.sent + state.received;
-            if (depth > maxDepth) maxDepth = depth;
-            if (state.sent > 0 && state.received > 0 && depth >= 3) {
-              backAndForth++;
-            }
-            if (depth === 1 && RSVP_SUBJECT_PATTERN.test(state.subject)) {
-              rsvpOnly++;
-            }
-            if (state.lastDate > latestDate) {
-              latestDate = state.lastDate;
-              lastThreadDepth = depth;
-            }
-          }
-          contact.threadCount = threads.size;
-          contact.maxThreadDepth = maxDepth;
-          contact.backAndForthThreads = backAndForth;
-          contact.rsvpOnlyThreads = rsvpOnly;
-          contact.lastThreadDepth = lastThreadDepth;
-        }
-      }
-      getHeader(headers, name) {
-        var _a;
-        return (_a = headers.find((h) => h.name.toLowerCase() === name.toLowerCase())) == null ? void 0 : _a.value;
-      }
-      parseEmailAddress(raw) {
-        var _a;
-        const trimmed = raw.trim();
-        const bareEmail = trimmed.match(/^([^@\s<>"]+@[^@\s<>"]+)$/);
-        if (bareEmail) {
-          return {
-            name: "",
-            email: bareEmail[1].trim()
-          };
-        }
-        const angleMatch = trimmed.match(/^(?:"?([^"<]*)"?\s*)<([^<>\s]+@[^<>\s]+)>$/);
-        const match = angleMatch != null ? angleMatch : trimmed.match(/^"?([^"<]*)"?\s+([^@\s<>"]+@[^@\s<>"]+)$/);
-        if (!match) return null;
-        return {
-          name: ((_a = match[1]) != null ? _a : "").trim(),
-          email: match[2].trim()
-        };
-      }
-    };
-  }
-});
-
 // src/main.ts
 var main_exports = {};
 __export(main_exports, {
   default: () => GmailCrmPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian13 = require("obsidian");
-init_gmail_api();
+var import_crypto2 = require("crypto");
+var import_obsidian14 = require("obsidian");
+var import_electron2 = require("electron");
+
+// src/gmail-api.ts
+var import_crypto = require("crypto");
+var import_obsidian = require("obsidian");
+
+// src/types.ts
+var CONTACT_INDEX_SCHEMA_VERSION = 1;
+var DEFAULT_SETTINGS = {
+  clientId: "",
+  clientSecret: "",
+  useCustomOAuth: false,
+  accessToken: "",
+  refreshToken: "",
+  tokenExpiry: 0,
+  syncIntervalMinutes: 60,
+  maxResults: 500,
+  createContactNotes: false,
+  contactNotesFolder: "People pages",
+  vaultOwnerName: "",
+  peopleFolder: "People pages",
+  companiesFolder: "Companies",
+  briefPath: "Pre-meeting brief.md",
+  anthropicApiKey: "",
+  harperModel: "claude-sonnet-4-6",
+  enrichOnSync: false,
+  blockedDomains: "",
+  autoUpdateStaleness: true,
+  stalenessUpdateInterval: 0,
+  // 0 = only after sync, not on its own timer
+  excludeCategories: "promotions,social",
+  // skip promo and social by default
+  excludeLabels: "",
+  // user-configured labels to skip
+  scorePushUrl: "",
+  scorePushEmail: "",
+  scorePushApiKey: "",
+  autoPushScores: true,
+  graphPushUrl: "",
+  graphPushToken: "",
+  graphPushSalt: "",
+  // generated on first push
+  debugScoring: false,
+  lastSyncAt: 0,
+  lastScoredAt: 0,
+  fetchContactPhotos: false
+};
+
+// src/gmail-api.ts
+var GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+var GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+var GMAIL_API_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
+var SCOPES = [
+  "https://www.googleapis.com/auth/gmail.readonly",
+  "https://www.googleapis.com/auth/calendar.events.readonly",
+  "https://www.googleapis.com/auth/contacts.readonly",
+  "https://www.googleapis.com/auth/contacts.other.readonly"
+].join(" ");
+var REDIRECT_URI = "http://127.0.0.1:42813/callback";
+var SHARED_CLIENT_ID = "726397126192-kuv4nprnrumuekateh37t3abne2r5893.apps.googleusercontent.com";
+var SHARED_CLIENT_SECRET = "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";
+var RSVP_SUBJECT_PATTERN = /\b(invitation|invited|rsvp|calendar invite|meeting invite|you're invited|save the date|event)\b/i;
+var AUTOMATED_EMAIL_PATTERN = /^(noreply|no-reply|donotreply|do-not-reply|notifications?|updates?|support|info|hello|team|news|newsletter|mailer|digest|alerts?|billing|receipts?|feedback|marketing|sales|admin|system|automated|bounce|postmaster|webmaster)@/i;
+var AUTOMATED_DOMAINS = /* @__PURE__ */ new Set([
+  // Cloud / SaaS
+  "dropbox.com",
+  "dropboxmail.com",
+  "google.com",
+  "accounts.google.com",
+  "docs.google.com",
+  "amazonses.com",
+  "amazonaws.com",
+  "aws.amazon.com",
+  "microsoft.com",
+  "sharepointonline.com",
+  // Dev tools
+  "github.com",
+  "gitlab.com",
+  "bitbucket.org",
+  "vercel.com",
+  "netlify.com",
+  "heroku.com",
+  "circleci.com",
+  "travis-ci.com",
+  // Newsletters / content
+  "substack.com",
+  "substackmail.com",
+  "readwise.io",
+  "medium.com",
+  "mailchimp.com",
+  "sendgrid.net",
+  "sendgrid.com",
+  "mailgun.org",
+  "mandrillapp.com",
+  "constantcontact.com",
+  "hubspot.com",
+  "hubspotmail.com",
+  // Productivity / signing
+  "dropboxsign.com",
+  "hellosign.com",
+  "docusign.net",
+  "docusign.com",
+  "pandadoc.com",
+  "adobesign.com",
+  // Social
+  "facebookmail.com",
+  "linkedin.com",
+  "twitter.com",
+  "x.com",
+  "instagrammail.com",
+  "tiktok.com",
+  // Payments / commerce
+  "paypal.com",
+  "stripe.com",
+  "squareup.com",
+  "shopify.com",
+  "intuit.com",
+  "quickbooks.intuit.com",
+  // Scheduling / calendar
+  "calendly.com",
+  "savvycal.com",
+  "cal.com",
+  // Project management
+  "notion.so",
+  "asana.com",
+  "trello.com",
+  "monday.com",
+  "clickup.com",
+  "jira.atlassian.com",
+  "atlassian.com",
+  "atlassian.net",
+  // Design
+  "figma.com",
+  "canva.com",
+  // Other common services
+  "zoom.us",
+  "loom.com",
+  "slack.com",
+  "slackbot.com",
+  "intercom.io",
+  "intercom-mail.com",
+  "zendesk.com",
+  "eventbrite.com",
+  "meetup.com"
+]);
+var GmailApi = class {
+  // lock to prevent parallel refreshes
+  constructor(settings, onSettingsUpdate) {
+    this.refreshPromise = null;
+    this.oauthVerifier = "";
+    this.settings = settings;
+    this.onSettingsUpdate = onSettingsUpdate;
+  }
+  updateSettings(settings) {
+    this.settings = settings;
+  }
+  effectiveClientId() {
+    if (this.settings.useCustomOAuth && this.settings.clientId) {
+      return this.settings.clientId;
+    }
+    return SHARED_CLIENT_ID;
+  }
+  effectiveClientSecret() {
+    if (this.settings.useCustomOAuth && this.settings.clientSecret) {
+      return this.settings.clientSecret;
+    }
+    return SHARED_CLIENT_SECRET;
+  }
+  getAuthUrl(state) {
+    this.oauthVerifier = (0, import_crypto.randomBytes)(32).toString("base64url");
+    const params = new URLSearchParams({
+      client_id: this.effectiveClientId(),
+      redirect_uri: REDIRECT_URI,
+      response_type: "code",
+      state,
+      code_challenge: (0, import_crypto.createHash)("sha256").update(this.oauthVerifier).digest("base64url"),
+      code_challenge_method: "S256",
+      scope: SCOPES,
+      access_type: "offline",
+      prompt: "consent"
+    });
+    return `${GOOGLE_AUTH_URL}?${params.toString()}`;
+  }
+  async exchangeCode(code) {
+    var _a;
+    if (!this.oauthVerifier) throw new Error("Start Google sign-in before exchanging a code");
+    const verifier = this.oauthVerifier;
+    this.oauthVerifier = "";
+    const resp = await this.apiRequest({
+      url: GOOGLE_TOKEN_URL,
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: this.effectiveClientId(),
+        client_secret: this.effectiveClientSecret(),
+        redirect_uri: REDIRECT_URI,
+        grant_type: "authorization_code",
+        code_verifier: verifier
+      }).toString()
+    });
+    const data = resp.json;
+    await this.onSettingsUpdate({
+      accessToken: data.access_token,
+      refreshToken: (_a = data.refresh_token) != null ? _a : this.settings.refreshToken,
+      tokenExpiry: Date.now() + data.expires_in * 1e3
+    });
+  }
+  async refreshAccessToken() {
+    const resp = await this.apiRequest({
+      url: GOOGLE_TOKEN_URL,
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: this.effectiveClientId(),
+        client_secret: this.effectiveClientSecret(),
+        refresh_token: this.settings.refreshToken,
+        grant_type: "refresh_token"
+      }).toString()
+    });
+    const data = resp.json;
+    await this.onSettingsUpdate({
+      accessToken: data.access_token,
+      tokenExpiry: Date.now() + data.expires_in * 1e3
+    });
+  }
+  async apiRequest(options, retries = 5) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const url = typeof options === "string" ? options : options.url;
+    const reqOptions = typeof options === "string" ? { url: options, throw: false } : { ...options, throw: false };
+    let resp;
+    try {
+      resp = await (0, import_obsidian.requestUrl)(reqOptions);
+    } catch (e) {
+      const err = e;
+      console.error(`[People Data Sync] Network error`, { url, error: err });
+      throw new Error(typeof (err == null ? void 0 : err.message) === "string" ? err.message : "Network request failed");
+    }
+    if (resp.status >= 200 && resp.status < 300) {
+      return resp;
+    }
+    const isRateLimit = resp.status === 429 || resp.status === 403 && ((_a = resp.text) != null ? _a : "").includes("rateLimitExceeded");
+    if (isRateLimit && retries > 0) {
+      const attempt = 6 - retries;
+      const backoff = Math.min(attempt * 15e3, 6e4);
+      console.warn(`[People Data Sync] Rate limited, retrying in ${backoff / 1e3}s (${retries} retries left)`);
+      await this.sleep(backoff);
+      return this.apiRequest(options, retries - 1);
+    }
+    if (resp.status === 401 && retries > 0) {
+      console.warn(`[People Data Sync] Token expired, refreshing and retrying...`);
+      try {
+        if (!this.refreshPromise) {
+          this.refreshPromise = this.refreshAccessToken().finally(() => {
+            this.refreshPromise = null;
+          });
+        }
+        await this.refreshPromise;
+        if (typeof options !== "string" && options.headers) {
+          options.headers["Authorization"] = `Bearer ${this.settings.accessToken}`;
+        }
+        return this.apiRequest(options, retries - 1);
+      } catch (refreshErr) {
+        console.error(`[People Data Sync] Token refresh failed`, refreshErr);
+      }
+    }
+    if ((resp.status === 500 || resp.status === 503) && retries > 0) {
+      const backoff = Math.min((6 - retries) * 5e3, 3e4);
+      console.warn(`[People Data Sync] Server error ${resp.status}, retrying in ${backoff / 1e3}s (${retries} retries left)`);
+      await this.sleep(backoff);
+      return this.apiRequest(options, retries - 1);
+    }
+    const status = resp.status;
+    const rawBody = (_b = resp.text) != null ? _b : "";
+    console.error(`[People Data Sync] API request failed`, {
+      url,
+      status,
+      body: rawBody,
+      headers: resp.headers
+    });
+    let detail = "";
+    if (rawBody) {
+      try {
+        const parsed = JSON.parse(rawBody);
+        detail = (_g = (_f = (_d = (_c = parsed == null ? void 0 : parsed.error) == null ? void 0 : _c.message) != null ? _d : parsed == null ? void 0 : parsed.error_description) != null ? _f : (_e = parsed == null ? void 0 : parsed.error) == null ? void 0 : _e.status) != null ? _g : JSON.stringify(parsed).slice(0, 300);
+      } catch (e) {
+        detail = rawBody.slice(0, 300);
+      }
+    }
+    if (!detail) {
+      const hints = {
+        401: "Token expired or invalid. Try disconnecting and reconnecting.",
+        403: "Access denied. Check that: (1) Gmail API is enabled in Google Cloud Console, (2) your OAuth consent screen has your email as a test user, (3) the gmail.metadata scope is approved.",
+        404: "Endpoint not found. The Gmail API may not be enabled.",
+        429: "Rate limited by Google. Wait a few minutes and try again."
+      };
+      detail = (_h = hints[status]) != null ? _h : `HTTP ${status}`;
+    }
+    throw new Error(`HTTP ${status}: ${detail}`);
+  }
+  sleep(ms) {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+  async getHeaders() {
+    if (Date.now() >= this.settings.tokenExpiry - 6e4) {
+      if (!this.refreshPromise) {
+        this.refreshPromise = this.refreshAccessToken().finally(() => {
+          this.refreshPromise = null;
+        });
+      }
+      await this.refreshPromise;
+    }
+    return { Authorization: `Bearer ${this.settings.accessToken}` };
+  }
+  /** Refresh the access token if it is about to expire. For callers that hit Google APIs directly. */
+  async ensureFreshToken() {
+    await this.getHeaders();
+  }
+  async getUserEmail() {
+    const headers = await this.getHeaders();
+    const resp = await this.apiRequest({
+      url: `${GMAIL_API_BASE}/profile`,
+      headers
+    });
+    return resp.json.emailAddress;
+  }
+  async fetchAllMessageIds(maxResults, afterDate) {
+    var _a, _b;
+    const headers = await this.getHeaders();
+    const allMessages = [];
+    let pageToken;
+    const unlimited = maxResults <= 0;
+    if (afterDate) {
+      console.debug(
+        "[People Data Sync] Incremental sync uses local message-cache filtering because gmail.metadata does not support server-side q=after filters.",
+        { afterDate }
+      );
+    }
+    while (unlimited || allMessages.length < maxResults) {
+      const remaining = unlimited ? 100 : maxResults - allMessages.length;
+      const params = new URLSearchParams({
+        maxResults: String(Math.min(100, remaining))
+      });
+      if (pageToken) params.set("pageToken", pageToken);
+      const excludes = [];
+      const cats = ((_a = this.settings.excludeCategories) != null ? _a : "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
+      for (const cat of cats) {
+        excludes.push(`-category:${cat}`);
+      }
+      const labels = ((_b = this.settings.excludeLabels) != null ? _b : "").split(",").map((l) => l.trim()).filter(Boolean);
+      for (const label of labels) {
+        excludes.push(`-label:${label}`);
+      }
+      for (const domain of this.blockedDomains) {
+        excludes.push(`-from:${domain}`);
+      }
+      const q = excludes.join(" ");
+      if (q) params.set("q", q);
+      const resp = await this.apiRequest({
+        url: `${GMAIL_API_BASE}/messages?${params.toString()}`,
+        headers
+      });
+      const data = resp.json;
+      if (!data.messages) break;
+      allMessages.push(...data.messages);
+      pageToken = data.nextPageToken;
+      if (!pageToken) break;
+    }
+    return allMessages;
+  }
+  async fetchMessageMetadata(messageId) {
+    const headers = await this.getHeaders();
+    const resp = await this.apiRequest({
+      url: `${GMAIL_API_BASE}/messages/${messageId}?format=METADATA&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`,
+      headers
+    });
+    return resp.json;
+  }
+  async buildContactIndex(maxResults, onProgress, existingIndex, messageCache, onCheckpoint, onInteractions) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+    const userEmail = await this.getUserEmail();
+    const afterDate = (_a = messageCache == null ? void 0 : messageCache.lastSync) != null ? _a : void 0;
+    const cachedIds = new Set((_b = messageCache == null ? void 0 : messageCache.processedIds) != null ? _b : []);
+    const allMessageIds = await this.fetchAllMessageIds(maxResults, afterDate);
+    const newMessageIds = allMessageIds.filter((m) => !cachedIds.has(m.id));
+    const contacts = existingIndex ? structuredClone(existingIndex.contacts) : {};
+    const edges = (_c = existingIndex == null ? void 0 : existingIndex.edges) != null ? _c : [];
+    let interactions = [];
+    const threadStates = /* @__PURE__ */ new Map();
+    if (existingIndex && newMessageIds.length > 0) {
+      for (const key of Object.keys(contacts)) {
+        threadStates.set(key, /* @__PURE__ */ new Map());
+      }
+    }
+    const BATCH_SIZE = 10;
+    const BATCH_DELAY_MS = 100;
+    const CHECKPOINT_INTERVAL = 2e3;
+    const processedIds = new Set((_d = messageCache == null ? void 0 : messageCache.processedIds) != null ? _d : []);
+    let lastCheckpoint = 0;
+    for (let i = 0; i < newMessageIds.length; i += BATCH_SIZE) {
+      const batch = newMessageIds.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(
+        batch.map((m) => this.fetchMessageMetadata(m.id))
+      );
+      for (const msg of results) {
+        const event = this.processMessage(msg, userEmail, contacts, threadStates);
+        if (event) interactions.push(event);
+      }
+      for (const m of batch) processedIds.add(m.id);
+      const done = Math.min(i + BATCH_SIZE, newMessageIds.length);
+      onProgress == null ? void 0 : onProgress(done, newMessageIds.length);
+      if (onCheckpoint && done - lastCheckpoint >= CHECKPOINT_INTERVAL) {
+        lastCheckpoint = done;
+        this.finalizeContactMetrics(contacts, threadStates);
+        const checkpointIndex = {
+          schemaVersion: 1,
+          lastSync: (/* @__PURE__ */ new Date()).toISOString(),
+          userEmail,
+          contacts,
+          edges: (_e = existingIndex == null ? void 0 : existingIndex.edges) != null ? _e : []
+        };
+        const checkpointCache = {
+          lastSync: (/* @__PURE__ */ new Date()).toISOString(),
+          processedIds: [...processedIds]
+        };
+        await (onInteractions == null ? void 0 : onInteractions(interactions));
+        interactions = [];
+        await onCheckpoint(checkpointIndex, checkpointCache);
+      }
+      if (i + BATCH_SIZE < newMessageIds.length) {
+        await this.sleep(BATCH_DELAY_MS);
+      }
+    }
+    if (newMessageIds.length > 0) {
+      this.finalizeContactMetrics(contacts, threadStates);
+    }
+    console.debug(`[People Data Sync] Sync complete`, {
+      mode: afterDate ? "incremental" : "full",
+      afterDate: afterDate != null ? afterDate : "n/a",
+      totalListed: allMessageIds.length,
+      alreadyCached: allMessageIds.length - newMessageIds.length,
+      newProcessed: newMessageIds.length,
+      totalContacts: Object.keys(contacts).length
+    });
+    const sorted = Object.values(contacts).sort((a, b) => b.totalExchanges - a.totalExchanges);
+    for (const c of sorted.slice(0, 20)) {
+      console.debug(`[People Data Sync] Contact: ${c.name} <${c.email}>`, {
+        exchanges: c.totalExchanges,
+        sent: c.sentCount,
+        received: c.receivedCount,
+        threads: (_f = c.threadCount) != null ? _f : 0,
+        backAndForth: (_g = c.backAndForthThreads) != null ? _g : 0,
+        maxDepth: (_h = c.maxThreadDepth) != null ? _h : 0,
+        lastDepth: (_i = c.lastThreadDepth) != null ? _i : 0,
+        rsvpOnly: (_j = c.rsvpOnlyThreads) != null ? _j : 0,
+        firstContact: c.firstContact,
+        lastContact: c.lastContact,
+        domain: c.domain
+      });
+    }
+    for (const m of allMessageIds) {
+      cachedIds.add(m.id);
+    }
+    const updatedCache = {
+      processedIds: Array.from(cachedIds),
+      lastSync: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    await (onInteractions == null ? void 0 : onInteractions(interactions));
+    return {
+      index: {
+        schemaVersion: CONTACT_INDEX_SCHEMA_VERSION,
+        lastSync: (/* @__PURE__ */ new Date()).toISOString(),
+        userEmail,
+        contacts,
+        edges
+      },
+      cache: updatedCache
+    };
+  }
+  processMessage(msg, userEmail, contacts, threadStates) {
+    var _a;
+    const headers = msg.payload.headers;
+    const from = this.getHeader(headers, "From");
+    const to = this.getHeader(headers, "To");
+    const subject = (_a = this.getHeader(headers, "Subject")) != null ? _a : "";
+    const date = new Date(parseInt(msg.internalDate)).toISOString();
+    const threadId = msg.threadId;
+    const fromParsed = this.parseEmailAddress(from != null ? from : "");
+    const toParsed = this.parseEmailAddress(to != null ? to : "");
+    if (!fromParsed) return;
+    const isSent = fromParsed.email.toLowerCase() === userEmail.toLowerCase();
+    if (isSent && toParsed) {
+      if (this.isFiltered(toParsed.email)) {
+        console.debug(`[People Data Sync] Filtered out: ${toParsed.email}`);
+        return;
+      }
+      this.upsertContact(contacts, threadStates, toParsed, date, subject, threadId, "sent");
+      return { id: msg.id, email: toParsed.email, date, kind: "email", direction: "sent", title: subject, sourceId: threadId };
+    } else if (!isSent) {
+      if (this.isFiltered(fromParsed.email)) {
+        console.debug(`[People Data Sync] Filtered out: ${fromParsed.email}`);
+        return;
+      }
+      this.upsertContact(contacts, threadStates, fromParsed, date, subject, threadId, "received");
+      return { id: msg.id, email: fromParsed.email, date, kind: "email", direction: "received", title: subject, sourceId: threadId };
+    }
+  }
+  isFiltered(email) {
+    var _a;
+    const lower = email.toLowerCase();
+    const domain = (_a = lower.split("@")[1]) != null ? _a : "";
+    if (AUTOMATED_EMAIL_PATTERN.test(lower)) return true;
+    if (AUTOMATED_DOMAINS.has(domain)) return true;
+    if (this.blockedDomains.has(domain)) return true;
+    return false;
+  }
+  get blockedDomains() {
+    var _a;
+    const raw = (_a = this.settings.blockedDomains) != null ? _a : "";
+    return new Set(
+      raw.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean)
+    );
+  }
+  upsertContact(contacts, threadStates, parsed, date, subject, threadId, direction) {
+    var _a, _b;
+    const key = parsed.email.toLowerCase();
+    const domain = (_b = (_a = parsed.email.split("@")[1]) == null ? void 0 : _a.toLowerCase()) != null ? _b : "";
+    if (!contacts[key]) {
+      contacts[key] = {
+        name: parsed.name || parsed.email,
+        email: parsed.email,
+        lastContact: date,
+        firstContact: date,
+        sentCount: 0,
+        receivedCount: 0,
+        totalExchanges: 0,
+        subjects: [],
+        lastSubject: "",
+        domain
+      };
+    }
+    const c = contacts[key];
+    if (parsed.name && (!c.name || c.name === c.email)) {
+      c.name = parsed.name;
+    }
+    if (date > c.lastContact) {
+      c.lastContact = date;
+      if (subject) c.lastSubject = subject;
+    }
+    if (date < c.firstContact) c.firstContact = date;
+    if (direction === "sent") c.sentCount++;
+    else c.receivedCount++;
+    c.totalExchanges++;
+    if (subject && c.subjects.length < 10) {
+      c.subjects.push(subject);
+    }
+    let contactThreads = threadStates.get(key);
+    if (!contactThreads) {
+      contactThreads = /* @__PURE__ */ new Map();
+      threadStates.set(key, contactThreads);
+    }
+    let thread = contactThreads.get(threadId);
+    if (!thread) {
+      thread = { sent: 0, received: 0, subject, lastDate: date };
+      contactThreads.set(threadId, thread);
+    }
+    if (direction === "sent") thread.sent++;
+    else thread.received++;
+    if (date > thread.lastDate) {
+      thread.lastDate = date;
+      if (subject) thread.subject = subject;
+    }
+  }
+  // Finalize metadata pattern signals (thread count, back-and-forth, RSVP-only)
+  // into the persisted Contact records. See task #4 — metadata heuristics per
+  // John Borthwick's feedback: focus on patterns, not email content.
+  finalizeContactMetrics(contacts, threadStates) {
+    for (const [key, threads] of threadStates) {
+      const contact = contacts[key];
+      if (!contact) continue;
+      let maxDepth = 0;
+      let backAndForth = 0;
+      let rsvpOnly = 0;
+      let lastThreadDepth = 0;
+      let latestDate = "";
+      for (const state of threads.values()) {
+        const depth = state.sent + state.received;
+        if (depth > maxDepth) maxDepth = depth;
+        if (state.sent > 0 && state.received > 0 && depth >= 3) {
+          backAndForth++;
+        }
+        if (depth === 1 && RSVP_SUBJECT_PATTERN.test(state.subject)) {
+          rsvpOnly++;
+        }
+        if (state.lastDate > latestDate) {
+          latestDate = state.lastDate;
+          lastThreadDepth = depth;
+        }
+      }
+      contact.threadCount = threads.size;
+      contact.maxThreadDepth = maxDepth;
+      contact.backAndForthThreads = backAndForth;
+      contact.rsvpOnlyThreads = rsvpOnly;
+      contact.lastThreadDepth = lastThreadDepth;
+    }
+  }
+  getHeader(headers, name) {
+    var _a;
+    return (_a = headers.find((h) => h.name.toLowerCase() === name.toLowerCase())) == null ? void 0 : _a.value;
+  }
+  parseEmailAddress(raw) {
+    var _a;
+    const trimmed = raw.trim();
+    const bareEmail = trimmed.match(/^([^@\s<>"]+@[^@\s<>"]+)$/);
+    if (bareEmail) {
+      return {
+        name: "",
+        email: bareEmail[1].trim()
+      };
+    }
+    const angleMatch = trimmed.match(/^(?:"?([^"<]*)"?\s*)<([^<>\s]+@[^<>\s]+)>$/);
+    const match = angleMatch != null ? angleMatch : trimmed.match(/^"?([^"<]*)"?\s+([^@\s<>"]+@[^@\s<>"]+)$/);
+    if (!match) return null;
+    return {
+      name: ((_a = match[1]) != null ? _a : "").trim(),
+      email: match[2].trim()
+    };
+  }
+};
 
 // src/intelligence-model.ts
 var emptyIntelligence = () => ({
@@ -761,10 +754,10 @@ function weeklyActivity(events, now = Date.now(), weeks = 12) {
   }
   return buckets;
 }
-function containsTerm(text, term) {
+function containsTerm(text2, term) {
   const escaped = term.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return !!escaped && new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, "iu").test(
-    text
+    text2
   );
 }
 function matchGoal(person, goal) {
@@ -782,10 +775,10 @@ function matchGoal(person, goal) {
     evidence.push({ source: "profile", text: profile });
   for (const note of person.notes) {
     const lines = note.text.split("\n").filter((line) => terms.some((t) => containsTerm(line, t)));
-    for (const text of lines.slice(0, 3))
+    for (const text2 of lines.slice(0, 3))
       evidence.push({
         source: "note",
-        text: text.trim().slice(0, 500),
+        text: text2.trim().slice(0, 500),
         path: note.path
       });
   }
@@ -927,8 +920,16 @@ var IntelligenceStore = class {
     const cutoff = Date.now() - 365 * 864e5;
     this.state.events = mergeEvents(
       this.state.events.filter(
-        (e) => e.kind !== "meeting" || Date.parse(e.date) < cutoff
+        (e) => e.kind !== "meeting" || e.source === "granola" || Date.parse(e.date) < cutoff
       ),
+      events
+    );
+    await this.save();
+  }
+  /** Granola linking is rebuilt from the vault each run: its events replace the previous set. */
+  async replaceGranola(events) {
+    this.state.events = mergeEvents(
+      this.state.events.filter((e) => e.source !== "granola"),
       events
     );
     await this.save();
@@ -939,15 +940,14 @@ var IntelligenceStore = class {
 var import_obsidian2 = require("obsidian");
 
 // src/intelligence-workspace.ts
-function el(tag, parent, text, cls) {
-  const node = document.createElement(tag);
-  if (text !== void 0) node.textContent = text;
+function el(tag, parent, text2, cls) {
+  const node = parent.createEl(tag);
+  if (text2 !== void 0) node.textContent = text2;
   if (cls) node.className = cls;
-  parent.appendChild(node);
   return node;
 }
-function button(parent, text, action, cls = "pi-button") {
-  const b = el("button", parent, text, cls);
+function button(parent, text2, action, cls = "pi-button") {
+  const b = el("button", parent, text2, cls);
   b.type = "button";
   b.addEventListener("click", action);
   return b;
@@ -1352,7 +1352,7 @@ var PeopleWorkspace = class {
     this.eventList(section, events);
   }
   inspection() {
-    const section = document.createElement("section");
+    const section = this.panel.createEl("section");
     section.className = "pi-inspection";
     this.panel.insertBefore(section, this.panel.querySelector(".pi-stats"));
     return section;
@@ -1397,7 +1397,7 @@ var PeopleWorkspace = class {
     const terms = el("input", termsLabel);
     terms.required = true;
     terms.maxLength = 500;
-    terms.placeholder = "developer infrastructure, CTO, platform engineering";
+    terms.placeholder = "Developer infrastructure, CTO, platform engineering";
     const submit = el("button", form, "Add goal", "pi-button");
     submit.type = "submit";
     form.onsubmit = (e) => {
@@ -1588,7 +1588,7 @@ var PeopleWorkspace = class {
       );
       return;
     }
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const svg = this.results.createSvg("svg");
     svg.setAttribute("viewBox", "0 0 800 480");
     svg.setAttribute("class", "pi-graph");
     svg.setAttribute("role", "img");
@@ -1596,12 +1596,10 @@ var PeopleWorkspace = class {
       "aria-label",
       `Connections around ${focus.contact.name}. Use the connection buttons below for details.`
     );
-    this.results.appendChild(svg);
-    const draw = (tag, attrs, text) => {
-      const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    const draw = (tag, attrs, text2) => {
+      const n = svg.createSvg(tag);
       for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-      if (text) n.textContent = text;
-      svg.appendChild(n);
+      if (text2) n.textContent = text2;
       return n;
     };
     const coords = neighbors.map((_, i) => ({
@@ -1844,10 +1842,10 @@ var PeopleWorkspace = class {
       );
       el("div", item, event.title || "(No subject)");
       if (event.kind === "email") {
-        const link = el("a", item, "Open email thread");
-        link.href = `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(this.data.index.userEmail)}#all/${encodeURIComponent(event.sourceId)}`;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
+        const link2 = el("a", item, "Open email thread");
+        link2.href = `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(this.data.index.userEmail)}#all/${encodeURIComponent(event.sourceId)}`;
+        link2.target = "_blank";
+        link2.rel = "noopener noreferrer";
       }
     }
   }
@@ -1893,10 +1891,10 @@ var PeopleIntelligenceView = class extends import_obsidian2.ItemView {
     } catch (e) {
       if (generation !== this.generation) return;
       root.replaceChildren();
-      const error = document.createElement("p");
+      const error = root.createEl("p");
       error.textContent = `Could not load people intelligence: ${e instanceof Error ? e.message : String(e)}`;
       root.appendChild(error);
-      const retry = document.createElement("button");
+      const retry = root.createEl("button");
       retry.textContent = "Retry";
       retry.onclick = () => void this.refresh();
       root.appendChild(retry);
@@ -1911,6 +1909,334 @@ var PeopleIntelligenceView = class extends import_obsidian2.ItemView {
   }
 };
 
+// src/granola-links.ts
+var NOT_A_PERSON = /@(group|resource)\.calendar\.google\.com$/;
+var isAutomatedAddress = (email) => /^(no-?reply|do-?not-?reply|notifications?|calendar-notification|mailer-daemon|bounces?)([+._-][^@]*)?@/i.test(email);
+var text = (value) => typeof value === "string" && value.trim() ? value.trim() : null;
+var normalizeEventTitle = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+var normalizeName = (value) => value.trim().toLowerCase().replace(/\s+/g, " ");
+function ownerEmails(contacts, emails, ownerName) {
+  var _a, _b, _c;
+  const owner = /* @__PURE__ */ new Set();
+  for (const raw of emails) {
+    if (!(raw == null ? void 0 : raw.trim())) continue;
+    const email = normalizeEmail(raw);
+    owner.add(email);
+    for (const alias of (_b = (_a = contacts[email]) == null ? void 0 : _a.aliases) != null ? _b : []) owner.add(normalizeEmail(alias));
+  }
+  const name = ownerName ? normalizeName(ownerName) : "";
+  if (name) {
+    for (const contact of Object.values(contacts))
+      if (normalizeName(contact.name) === name) {
+        owner.add(normalizeEmail(contact.email));
+        for (const alias of (_c = contact.aliases) != null ? _c : []) owner.add(normalizeEmail(alias));
+      }
+  }
+  return owner;
+}
+function granolaNote(path, frontmatter) {
+  var _a, _b, _c;
+  const granolaId = text(frontmatter == null ? void 0 : frontmatter.granola_id);
+  const type = text(frontmatter == null ? void 0 : frontmatter.type);
+  if (!frontmatter || !granolaId || type !== "note" && type !== "combined") return null;
+  const emails = Array.isArray(frontmatter.attendee_emails) ? frontmatter.attendee_emails : [];
+  const basename = (_b = (_a = path.split("/").pop()) == null ? void 0 : _a.replace(/\.md$/, "")) != null ? _b : path;
+  return {
+    path,
+    granolaId,
+    title: (_c = text(frontmatter.title)) != null ? _c : basename,
+    created: text(frontmatter.created),
+    calendarStart: text(frontmatter.calendar_start),
+    calendarTitle: text(frontmatter.calendar_event_title),
+    attendeeEmails: [...new Set(emails.flatMap((e) => typeof e === "string" && e.includes("@") ? [normalizeEmail(e)] : []))]
+  };
+}
+function linkGranolaMeetings(notes, calendarEvents, identity, ownerEmails2) {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const byStart = /* @__PURE__ */ new Map();
+  for (const event of calendarEvents) {
+    if (event.kind !== "meeting" || event.source === "granola") continue;
+    const at = Date.parse(event.date);
+    if (Number.isFinite(at)) byStart.set(at, [...(_a = byStart.get(at)) != null ? _a : [], event]);
+  }
+  const owner = new Set([...ownerEmails2].map(normalizeEmail));
+  const result = { meetings: /* @__PURE__ */ new Map(), attendees: /* @__PURE__ */ new Map(), events: [], stats: { notes: notes.length, calendar: 0, email: 0, unlinked: 0 } };
+  for (const note of notes) {
+    const start = note.calendarStart ? Date.parse(note.calendarStart) : NaN;
+    const title = note.calendarTitle ? normalizeEventTitle(note.calendarTitle) : "";
+    const joined = Number.isFinite(start) && title ? ((_b = byStart.get(start)) != null ? _b : []).filter((e) => normalizeEventTitle(e.title) === title) : [];
+    const method = joined.length ? "calendar" : "email";
+    const candidates = joined.length ? joined.map((e) => {
+      var _a2;
+      return { email: normalizeEmail(e.email), ...((_a2 = e.name) == null ? void 0 : _a2.trim()) ? { name: e.name.trim() } : {} };
+    }) : note.attendeeEmails.map((email) => ({ email }));
+    const attendees = /* @__PURE__ */ new Map();
+    for (const a of candidates)
+      if (!owner.has(a.email) && !NOT_A_PERSON.test(a.email) && !isAutomatedAddress(a.email) && !((_c = attendees.get(a.email)) == null ? void 0 : _c.name))
+        attendees.set(a.email, a);
+    if (attendees.size) result.attendees.set(note.path, [...attendees.values()]);
+    const people = /* @__PURE__ */ new Set();
+    for (const { email } of attendees.values()) {
+      const person = identity.get(email);
+      const primary = person ? normalizeEmail(person.contact.email) : null;
+      if (primary && !owner.has(primary)) people.add(primary);
+    }
+    if (!people.size) {
+      result.stats.unlinked++;
+      continue;
+    }
+    result.stats[method]++;
+    const date = ((_e = (_d = note.calendarStart) != null ? _d : note.created) != null ? _e : "").slice(0, 10);
+    const target = note.path.replace(/\.md$/, "");
+    const line = `- ${date} \xB7 [[${target}|${note.title.replace(/[|\]]/g, " ")}]]`;
+    for (const primary of people) {
+      result.meetings.set(primary, [...(_f = result.meetings.get(primary)) != null ? _f : [], { date, line, path: note.path, title: note.title }]);
+      const at = (_g = note.calendarStart) != null ? _g : note.created;
+      if (method === "email" && at)
+        result.events.push({
+          id: `granola:${note.granolaId}`,
+          email: primary,
+          date: at,
+          kind: "meeting",
+          title: note.title,
+          sourceId: note.granolaId,
+          source: "granola"
+        });
+    }
+  }
+  return result;
+}
+var SECTION = /\n## Granola meetings\n[\s\S]*?(?=\n## (?!Granola meetings)|\n---\n|$)/;
+function granolaSection(content, lines) {
+  const sorted = [...new Set(lines)].sort((a, b) => b.localeCompare(a));
+  const section = sorted.length ? `
+## Granola meetings
+
+${sorted.join("\n")}
+` : "";
+  if (SECTION.test(content)) return content.replace(SECTION, section);
+  if (!section) return content;
+  return (content.endsWith("\n") ? content : content + "\n") + section;
+}
+var yamlQuoted = (value) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+function withPeopleFrontmatter(content, pageNames, emails = []) {
+  if (!content.startsWith("---\n")) return content;
+  const end = content.indexOf("\n---", 3);
+  if (end < 0) return content;
+  const lines = end > 3 ? content.slice(4, end).split("\n") : [];
+  const kept = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (/^people:/.test(lines[i])) {
+      while (i + 1 < lines.length && /^(\s+|-\s)/.test(lines[i + 1])) i++;
+      continue;
+    }
+    kept.push(lines[i]);
+  }
+  const names = [...new Set(pageNames)].sort();
+  const addresses = [...new Set(emails.map(normalizeEmail))].sort();
+  if (names.length || addresses.length) {
+    const block = ["people:", ...names.map((name) => `  - ${yamlQuoted(`[[${name}]]`)}`), ...addresses.map((email) => `  - ${yamlQuoted(email)}`)];
+    let at = kept.findIndex((line) => /^attendees:/.test(line));
+    if (at >= 0) while (at + 1 < kept.length && /^(\s+|-\s)/.test(kept[at + 1])) at++;
+    kept.splice(at >= 0 ? at + 1 : kept.length, 0, ...block);
+  }
+  const next = `---
+${kept.join("\n")}${content.slice(end)}`;
+  return kept.length || end > 3 ? next : content;
+}
+function contactNoteContent(contact) {
+  const frontmatter = [
+    "---",
+    `email: "${contact.email}"`,
+    `last_contact: ${contact.lastContact.split("T")[0]}`,
+    `first_contact: ${contact.firstContact.split("T")[0]}`,
+    `total_exchanges: ${contact.totalExchanges}`,
+    `sent: ${contact.sentCount}`,
+    `received: ${contact.receivedCount}`,
+    "---"
+  ].join("\n");
+  const body = [
+    `# ${contact.name}`,
+    "",
+    "## Overview",
+    `- **Email:** ${contact.email}`,
+    `- **Last contact:** ${contact.lastContact.split("T")[0]}`,
+    `- **Total exchanges:** ${contact.totalExchanges} (${contact.sentCount} sent, ${contact.receivedCount} received)`,
+    "",
+    "## Recent Subjects",
+    ...contact.subjects.map((s) => `- ${s}`),
+    "",
+    "## Notes",
+    ""
+  ].join("\n");
+  return `${frontmatter}
+
+${body}`;
+}
+function pagesToCreate(attendeesByNote, identity, primariesWithPages, existingPaths, folder) {
+  var _a, _b, _c, _d, _e;
+  const people = /* @__PURE__ */ new Map();
+  for (const attendees of attendeesByNote.values())
+    for (const a of attendees) {
+      const contact = (_a = identity.get(a.email)) == null ? void 0 : _a.contact;
+      const primary = contact ? normalizeEmail(contact.email) : a.email;
+      if (primariesWithPages.has(primary)) continue;
+      const known = people.get(primary);
+      people.set(primary, { email: primary, ...contact ? { contact } : {}, name: (_b = known == null ? void 0 : known.name) != null ? _b : a.name });
+    }
+  const taken = new Set([...existingPaths].map((p) => p.toLowerCase()));
+  const dir = folder.replace(/\/+$/, "");
+  const plans = [];
+  for (const [primary, person] of [...people].sort(([a], [b]) => a.localeCompare(b))) {
+    const contactName = (_d = (_c = person.contact) == null ? void 0 : _c.name) == null ? void 0 : _d.trim();
+    const known = contactName && !contactName.includes("@") ? contactName : (_e = person.name) == null ? void 0 : _e.trim();
+    if (!known || known.includes("@")) continue;
+    const name = known;
+    const path = `${dir ? `${dir}/` : ""}p- ${name.replace(/[\\/:*?"<>|]/g, "_")}.md`;
+    if (taken.has(path.toLowerCase())) continue;
+    taken.add(path.toLowerCase());
+    const content = person.contact ? contactNoteContent({ ...person.contact, name }) : `---
+email: "${primary}"
+---
+
+# ${name}
+
+## Overview
+- **Email:** ${primary}
+
+## Notes
+`;
+    plans.push({ primary, path, content });
+  }
+  return plans.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+// src/brief.ts
+var DAY2 = 864e5;
+var BRIEF_DAYS = 7;
+var MAX_STEPS = 3;
+function upcomingMeetings(events, ownerEmails2) {
+  var _a, _b, _c, _d, _e;
+  const meetings = [];
+  for (const event of events) {
+    const start = (_c = (_a = event.start) == null ? void 0 : _a.dateTime) != null ? _c : (_b = event.start) == null ? void 0 : _b.date;
+    if (!event.id || event.status === "cancelled" || !start) continue;
+    const attendees = (_d = event.attendees) != null ? _d : [];
+    const self = attendees.find((a) => a.self || a.email && ownerEmails2.has(a.email.toLowerCase()));
+    if ((self == null ? void 0 : self.responseStatus) === "declined") continue;
+    const emails = attendees.flatMap((a) => {
+      var _a2;
+      const email = (_a2 = a.email) == null ? void 0 : _a2.trim().toLowerCase();
+      return email && !a.self && !ownerEmails2.has(email) ? [email] : [];
+    });
+    const others = [...new Set(emails.filter((email) => !NOT_A_PERSON.test(email)))];
+    const sharedInvite = !others.length && emails.some((email) => NOT_A_PERSON.test(email));
+    if (!others.length && !sharedInvite) continue;
+    meetings.push({ id: event.id, title: ((_e = event.summary) == null ? void 0 : _e.trim()) || "Untitled meeting", start, attendees: others, sharedInvite });
+  }
+  return meetings.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+function forSomeoneElse(title, ownerName) {
+  var _a, _b;
+  const named = (_b = (_a = /\(([^()]+)\)\s*$/.exec(title)) == null ? void 0 : _a[1]) == null ? void 0 : _b.trim().toLowerCase();
+  if (!named) return false;
+  const owner = ownerName.trim().toLowerCase();
+  return !owner || named !== owner && named !== owner.split(/\s+/)[0];
+}
+function findNextSteps(markdown, ownerName) {
+  var _a, _b, _c, _d;
+  const lines = markdown.split("\n");
+  const start = lines.findIndex((line) => /^#{1,6}\s+next steps\s*$/i.test(line));
+  if (start < 0) return null;
+  const level = ((_b = (_a = /^#+/.exec(lines[start])) == null ? void 0 : _a[0]) != null ? _b : "#").length;
+  const steps = [];
+  for (const line of lines.slice(start + 1)) {
+    const heading = /^(#{1,6})\s/.exec(line);
+    if (heading && heading[1].length <= level) break;
+    if (heading) continue;
+    const item = (_c = /^[-*]\s+(?:\[( |x|X)\]\s+)?(.+)$/.exec(line)) != null ? _c : /^\d+[.)]\s+()(.+)$/.exec(line);
+    if (item) {
+      steps.push({ title: item[2].replace(/\*\*|__/g, "").trim(), detail: "", done: ((_d = item[1]) == null ? void 0 : _d.toLowerCase()) === "x" });
+      continue;
+    }
+    const last = steps[steps.length - 1];
+    if (last && /^\s+\S/.test(line)) last.detail = `${last.detail} ${line.trim()}`.trim();
+  }
+  return steps.filter((s) => !s.done && s.title && !forSomeoneElse(s.title, ownerName)).slice(0, MAX_STEPS).map(({ title, detail }) => ({ title, detail }));
+}
+var CADENCE = { weekly: true, biweekly: true, monthly: true, daily: true, recurring: true };
+function seriesTitle(title) {
+  const words = normalizeEventTitle(title).split(" ").filter(Boolean);
+  const kept = [];
+  for (let i = 0; i < words.length; i++) {
+    if (words[i] === "bi" && words[i + 1] === "weekly") {
+      i++;
+      continue;
+    }
+    if (words[i] !== "and" && !CADENCE[words[i]]) kept.push(words[i]);
+  }
+  return kept.join(" ");
+}
+async function relatedNextSteps(meeting, notes, read, ownerName) {
+  const at = Date.parse(meeting.start);
+  const earlier = notes.filter((n) => Date.parse(n.date) < at).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const title = normalizeEventTitle(meeting.title);
+  const series = seriesTitle(meeting.title);
+  const people = [...new Set(meeting.attendees)].sort().join(",");
+  const groups = [
+    earlier.filter((n) => n.calendarTitle && normalizeEventTitle(n.calendarTitle) === title),
+    // Needs someone: notes nobody is linked to must not match a meeting with no listed attendees.
+    people ? earlier.filter((n) => [...new Set(n.attendees)].sort().join(",") === people) : [],
+    series ? earlier.filter((n) => n.calendarTitle && seriesTitle(n.calendarTitle) === series) : []
+  ];
+  for (const group of groups)
+    for (const note of group) {
+      const text2 = await read(note.path);
+      const steps = text2 === null ? null : findNextSteps(text2, ownerName);
+      if (steps) return { note, steps };
+    }
+  return null;
+}
+var when = (start) => {
+  var _a;
+  if (start.length <= 10) return `${start} (all day)`;
+  const zone = (_a = /(Z|[+-]\d{2}:\d{2})$/.exec(start)) == null ? void 0 : _a[1];
+  return `${start.slice(0, 10)} ${start.slice(11, 16)}${zone ? ` (UTC${zone === "Z" ? "" : zone})` : ""}`;
+};
+var link = (path, label) => `[[${path}|${label.replace(/[|\]]/g, " ")}]]`;
+function renderBrief(entries, people, now) {
+  const out = [
+    "# Pre-meeting brief",
+    "",
+    `Updated ${now.toISOString().slice(0, 16).replace("T", " ")} UTC by People Data Sync. Rebuilt on every sync; edits here are overwritten.`,
+    ""
+  ];
+  if (!entries.length) out.push(`No meetings with other people in the next ${BRIEF_DAYS} days.`, "");
+  for (const { meeting, steps } of entries) {
+    out.push(`## ${when(meeting.start)} \xB7 ${meeting.title}`, "");
+    if (steps) {
+      out.push(`Open next steps, from ${link(steps.path, steps.title)} on ${steps.date}:`, "");
+      if (steps.steps.length) for (const step of steps.steps) out.push(`- [ ] ${step.title}${step.detail ? `: ${step.detail.slice(0, 200)}` : ""}`);
+      else out.push("No open next steps.");
+      out.push("");
+      if (meeting.attendees.length || !meeting.sharedInvite) out.push("Attendees:", "");
+    }
+    if (!meeting.attendees.length && meeting.sharedInvite) out.push("Attendees: from a shared calendar invite");
+    for (const email of meeting.attendees) {
+      const person = people.get(email);
+      if (!(person == null ? void 0 : person.page)) {
+        out.push(`- ${email} \xB7 no people page`);
+        continue;
+      }
+      const last = person.lastContact ? ` \xB7 last contact ${person.lastContact.slice(0, 10)} (${Math.max(0, Math.floor((now.getTime() - Date.parse(person.lastContact)) / DAY2))} days ago)` : "";
+      out.push(`- ${link(person.page, person.name)}${last}`);
+      if (person.nudge) out.push(`  - Nudge: ${person.nudge}`);
+    }
+    out.push("");
+  }
+  return out.join("\n");
+}
+
 // src/settings-tab.ts
 var import_obsidian3 = require("obsidian");
 var GmailCrmSettingTab = class extends import_obsidian3.PluginSettingTab {
@@ -1918,291 +2244,308 @@ var GmailCrmSettingTab = class extends import_obsidian3.PluginSettingTab {
     super(app, plugin);
     this.plugin = plugin;
   }
-  display() {
-    const { containerEl } = this;
-    containerEl.empty();
-    new import_obsidian3.Setting(containerEl).setName("Authentication").setHeading();
+  getSettingDefinitions() {
+    const definitions = [];
+    let group = { type: "group", heading: "People Data Sync", items: [] };
+    group = { type: "group", heading: "Authentication", items: [] };
+    definitions.push(group);
     const isAuthenticated = !!this.plugin.settings.refreshToken;
-    if (!isAuthenticated) {
-      containerEl.createEl("p", {
-        text: "Connect your Google account to start syncing Gmail contacts.",
-        cls: "setting-item-description"
-      });
-    }
-    new import_obsidian3.Setting(containerEl).setName("Connection status").setDesc(isAuthenticated ? "Connected" : "Not connected").addButton(
-      (btn) => btn.setButtonText(isAuthenticated ? "Reconnect" : "Connect with Google").setCta().onClick(async () => {
+    group.items.push({ name: "Connection status", desc: isAuthenticated ? "Connected" : "Not connected", render: (setting) => {
+      setting.setName("Connection status").setDesc(isAuthenticated ? "Connected" : "Not connected").addButton((btn) => btn.setButtonText(isAuthenticated ? "Reconnect" : "Connect with Google").setCta().onClick(async () => {
         const clientId = this.plugin.getEffectiveClientId();
         const clientSecret = this.plugin.getEffectiveClientSecret();
         if (!clientId || !clientSecret) {
-          new import_obsidian3.Notice("Please enter client ID and client secret in advanced OAuth settings, or wait for shared credentials to be configured.");
+          new import_obsidian3.Notice("Enter your client ID and client secret in the advanced Google sign-in settings.");
           return;
         }
         await this.plugin.startOAuthFlow();
-      })
-    );
+      }));
+    } });
     if (isAuthenticated) {
-      new import_obsidian3.Setting(containerEl).setName("Disconnect").addButton(
-        (btn) => btn.setButtonText("Disconnect").setWarning().onClick(async () => {
+      group.items.push({ name: "Disconnect", render: (setting) => {
+        setting.setName("Disconnect").addButton((btn) => btn.setButtonText("Disconnect").setDestructive().onClick(async () => {
           this.plugin.settings.accessToken = "";
           this.plugin.settings.refreshToken = "";
           this.plugin.settings.tokenExpiry = 0;
           await this.plugin.saveSettings();
           new import_obsidian3.Notice("Disconnected");
-          this.display();
-        })
-      );
+          this.update();
+        }));
+      } });
     }
-    new import_obsidian3.Setting(containerEl).setName("Use custom OAuth credentials").setDesc("For advanced users who want to use their own Google Cloud project instead of the shared credentials").addToggle(
-      (toggle) => toggle.setValue(this.plugin.settings.useCustomOAuth).onChange(async (value) => {
+    group.items.push({ name: "Use custom Google credentials", desc: "For advanced users who want to use their own Google Cloud project instead of the shared credentials", render: (setting) => {
+      setting.setName("Use custom Google credentials").setDesc("For advanced users who want to use their own Google Cloud project instead of the shared credentials").addToggle((toggle) => toggle.setValue(this.plugin.settings.useCustomOAuth).onChange(async (value) => {
         this.plugin.settings.useCustomOAuth = value;
         await this.plugin.saveSettings();
-        this.display();
-      })
-    );
+        this.update();
+      }));
+    } });
     if (this.plugin.settings.useCustomOAuth) {
-      new import_obsidian3.Setting(containerEl).setName("Client ID").setDesc("From your Google Cloud Console API credentials").addText(
-        (text) => text.setPlaceholder("Your client ID").setValue(this.plugin.settings.clientId).onChange(async (value) => {
+      group.items.push({ name: "Client ID", desc: "From your Google Cloud Console API credentials", render: (setting) => {
+        setting.setName("Client ID").setDesc("From your Google Cloud Console API credentials").addText((text2) => text2.setPlaceholder("Your client ID").setValue(this.plugin.settings.clientId).onChange(async (value) => {
           this.plugin.settings.clientId = value;
           await this.plugin.saveSettings();
-        })
-      );
-      new import_obsidian3.Setting(containerEl).setName("Client secret").setDesc("From your Google Cloud Console API credentials").addText((text) => {
-        text.setPlaceholder("Your client secret").setValue(this.plugin.settings.clientSecret).onChange(async (value) => {
-          this.plugin.settings.clientSecret = value;
-          await this.plugin.saveSettings();
+        }));
+      } });
+      group.items.push({ name: "Client secret", desc: "From your Google Cloud Console API credentials", render: (setting) => {
+        setting.setName("Client secret").setDesc("From your Google Cloud Console API credentials").addText((text2) => {
+          text2.setPlaceholder("Your client secret").setValue(this.plugin.settings.clientSecret).onChange(async (value) => {
+            this.plugin.settings.clientSecret = value;
+            await this.plugin.saveSettings();
+          });
+          text2.inputEl.type = "password";
         });
-        text.inputEl.type = "password";
-      });
+      } });
     }
-    new import_obsidian3.Setting(containerEl).setName("Filtering").setHeading();
-    new import_obsidian3.Setting(containerEl).setName("Blocked domains").setDesc("Comma-separated domains to exclude (e.g. substack.com, readwise.io). Common services like noreply senders are auto-filtered.").addTextArea(
-      (text) => text.setPlaceholder("substack.com, readwise.io, beehiiv.com").setValue(this.plugin.settings.blockedDomains).onChange(async (value) => {
+    group = { type: "group", heading: "Filtering", items: [] };
+    definitions.push(group);
+    group.items.push({ name: "Blocked domains", desc: "Domains to skip during sync, separated by commas. Automated senders are also filtered.", render: (setting) => {
+      setting.setName("Blocked domains").setDesc("Domains to skip during sync, separated by commas. Automated senders are also filtered.").addTextArea((text2) => text2.setPlaceholder("Enter newsletter domains").setValue(this.plugin.settings.blockedDomains).onChange(async (value) => {
         this.plugin.settings.blockedDomains = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Exclude Gmail categories").setDesc("Comma-separated Gmail categories to skip during sync. Options: promotions, social, updates, forums. Leave empty to sync all.").addText(
-      (text) => text.setPlaceholder("promotions, social").setValue(this.plugin.settings.excludeCategories).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Exclude Gmail categories", desc: "Comma-separated Gmail categories to skip during sync. Options: promotions, social, updates, forums. Leave empty to sync all.", render: (setting) => {
+      setting.setName("Exclude Gmail categories").setDesc("Comma-separated Gmail categories to skip during sync. Options: promotions, social, updates, forums. Leave empty to sync all.").addText((text2) => text2.setPlaceholder("Example: promotions, social").setValue(this.plugin.settings.excludeCategories).onChange(async (value) => {
         this.plugin.settings.excludeCategories = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Exclude Gmail labels").setDesc("Comma-separated Gmail labels to skip during sync (e.g. shop@, service@). These are custom labels in your Gmail.").addText(
-      (text) => text.setPlaceholder("shop@, service@").setValue(this.plugin.settings.excludeLabels).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Exclude Gmail labels", desc: "Comma-separated Gmail labels to skip during sync (for example: shop@, service@). These are custom labels in your Gmail.", render: (setting) => {
+      setting.setName("Exclude Gmail labels").setDesc("Comma-separated Gmail labels to skip during sync (for example: shop@, service@). These are custom labels in your Gmail.").addText((text2) => text2.setPlaceholder("Example: shop@, service@").setValue(this.plugin.settings.excludeLabels).onChange(async (value) => {
         this.plugin.settings.excludeLabels = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Sync").setHeading();
-    new import_obsidian3.Setting(containerEl).setName("Sync interval").setDesc(
-      'How often to re-sync metadata. If a sync is overdue when Obsidian starts, it runs a minute after launch \u2014 so a long interval still happens on a machine that gets restarted. On daily or weekly, raise "Max messages to scan" above the volume you receive in that window, or older messages fall outside it and are never scanned.'
-    ).addDropdown((dd) => {
-      const choices = [
-        [15, "Every 15 minutes"],
-        [30, "Every 30 minutes"],
-        [60, "Hourly"],
-        [240, "Every 4 hours"],
-        [480, "Every 8 hours"],
-        [1440, "Daily"],
-        [10080, "Weekly"]
-      ];
-      for (const [minutes, label] of choices) {
-        dd.addOption(String(minutes), label);
-      }
-      const current = this.plugin.settings.syncIntervalMinutes;
-      if (!choices.some(([minutes]) => minutes === current)) {
-        dd.addOption(String(current), `Every ${current} minutes`);
-      }
-      dd.setValue(String(current));
-      dd.onChange(async (value) => {
-        this.plugin.settings.syncIntervalMinutes = Number(value);
-        await this.plugin.saveSettings();
-        this.plugin.startAutoSync();
+      }));
+    } });
+    group = { type: "group", heading: "Sync", items: [] };
+    definitions.push(group);
+    group.items.push({ name: "Sync interval", desc: 'How often to re-sync metadata. If a sync is overdue when Obsidian starts, it runs a minute after launch \u2014 so a long interval still happens on a machine that gets restarted. On daily or weekly, raise "max messages to scan" above the volume you receive in that window, or older messages fall outside it and are never scanned.', render: (setting) => {
+      setting.setName("Sync interval").setDesc('How often to re-sync metadata. If a sync is overdue when Obsidian starts, it runs a minute after launch \u2014 so a long interval still happens on a machine that gets restarted. On daily or weekly, raise "max messages to scan" above the volume you receive in that window, or older messages fall outside it and are never scanned.').addDropdown((dd) => {
+        const choices = [
+          [15, "Every 15 minutes"],
+          [30, "Every 30 minutes"],
+          [60, "Hourly"],
+          [240, "Every 4 hours"],
+          [480, "Every 8 hours"],
+          [1440, "Daily"],
+          [10080, "Weekly"]
+        ];
+        for (const [minutes, label] of choices) {
+          dd.addOption(String(minutes), label);
+        }
+        const current = this.plugin.settings.syncIntervalMinutes;
+        if (!choices.some(([minutes]) => minutes === current)) {
+          dd.addOption(String(current), `Every ${current} minutes`);
+        }
+        dd.setValue(String(current));
+        dd.onChange(async (value) => {
+          this.plugin.settings.syncIntervalMinutes = Number(value);
+          await this.plugin.saveSettings();
+          this.plugin.startAutoSync();
+        });
       });
-    });
-    new import_obsidian3.Setting(containerEl).setName("Max messages to scan").setDesc('Number of recent messages to pull metadata from. "All" pulls your entire mailbox \u2014 slow on first run, but incremental syncs after that only fetch new messages.').addDropdown((dd) => {
-      for (const n of [100, 250, 500, 1e3, 2e3, 5e3, 1e4, 25e3, 5e4]) {
-        dd.addOption(String(n), String(n));
-      }
-      dd.addOption("0", "All messages");
-      dd.setValue(String(this.plugin.settings.maxResults));
-      dd.onChange(async (value) => {
-        this.plugin.settings.maxResults = parseInt(value);
-        await this.plugin.saveSettings();
+    } });
+    group.items.push({ name: "Max messages to scan", desc: 'Number of recent messages to pull metadata from. "all" pulls your entire mailbox \u2014 slow on first run, but incremental syncs after that only fetch new messages.', render: (setting) => {
+      setting.setName("Max messages to scan").setDesc('Number of recent messages to pull metadata from. "all" pulls your entire mailbox \u2014 slow on first run, but incremental syncs after that only fetch new messages.').addDropdown((dd) => {
+        for (const n of [100, 250, 500, 1e3, 2e3, 5e3, 1e4, 25e3, 5e4]) {
+          dd.addOption(String(n), String(n));
+        }
+        dd.addOption("0", "All messages");
+        dd.setValue(String(this.plugin.settings.maxResults));
+        dd.onChange(async (value) => {
+          this.plugin.settings.maxResults = parseInt(value);
+          await this.plugin.saveSettings();
+        });
       });
-    });
-    new import_obsidian3.Setting(containerEl).setName("Sync now").setDesc("Incremental sync \u2014 only fetches new messages since last sync").addButton(
-      (btn) => btn.setButtonText("Sync").setCta().onClick(async () => {
+    } });
+    group.items.push({ name: "Sync now", desc: "Incremental sync \u2014 only fetches new messages since last sync", render: (setting) => {
+      setting.setName("Sync now").setDesc("Incremental sync \u2014 only fetches new messages since last sync").addButton((btn) => btn.setButtonText("Sync").setCta().onClick(async () => {
         await this.plugin.syncContacts();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Full re-sync").setDesc("Clear local cache and re-fetch all messages from Gmail").addButton(
-      (btn) => btn.setButtonText("Full re-sync").setWarning().onClick(async () => {
+      }));
+    } });
+    group.items.push({ name: "Full re-sync", desc: "Clear local cache and re-fetch all messages from Gmail", render: (setting) => {
+      setting.setName("Full re-sync").setDesc("Clear local cache and re-fetch all messages from Gmail").addButton((btn) => btn.setButtonText("Full re-sync").setDestructive().onClick(async () => {
         await this.plugin.fullResync();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Fetch contact photos").setDesc("After each sync, pull profile photos and job titles from Google Contacts. Adds a photo field to people pages and a logo to company pages. Needs a one-time reconnect to grant contacts access.").addToggle(
-      (toggle) => toggle.setValue(this.plugin.settings.fetchContactPhotos).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Fetch contact photos", desc: "After each sync, pull profile photos and job titles from Google Contacts. Adds a photo field to people pages and a logo to company pages. Needs a one-time reconnect to grant contacts access.", render: (setting) => {
+      setting.setName("Fetch contact photos").setDesc("After each sync, pull profile photos and job titles from Google Contacts. Adds a photo field to people pages and a logo to company pages. Needs a one-time reconnect to grant contacts access.").addToggle((toggle) => toggle.setValue(this.plugin.settings.fetchContactPhotos).onChange(async (value) => {
         this.plugin.settings.fetchContactPhotos = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Score push").setHeading();
-    new import_obsidian3.Setting(containerEl).setName("Endpoint URL").setDesc("Server to push relationship scores to (receives POST /api/scores/push). Empty disables pushing.").addText(
-      (text) => text.setValue(this.plugin.settings.scorePushUrl).onChange(async (value) => {
+      }));
+    } });
+    group = { type: "group", heading: "Score push", items: [] };
+    definitions.push(group);
+    group.items.push({ name: "Endpoint URL", desc: "Server that receives relationship scores. Leave empty to disable uploads.", render: (setting) => {
+      setting.setName("Endpoint URL").setDesc("Server that receives relationship scores. Leave empty to disable uploads.").addText((text2) => text2.setValue(this.plugin.settings.scorePushUrl).onChange(async (value) => {
         this.plugin.settings.scorePushUrl = value.trim();
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Your email").setDesc("Identity sent with each push, e.g. you@example.com.").addText(
-      (text) => text.setValue(this.plugin.settings.scorePushEmail).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Your email", desc: "Identity sent with each push, for example: you@example.com.", render: (setting) => {
+      setting.setName("Your email").setDesc("Identity sent with each push, for example: you@example.com.").addText((text2) => text2.setValue(this.plugin.settings.scorePushEmail).onChange(async (value) => {
         this.plugin.settings.scorePushEmail = value.trim();
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("API key").setDesc("Sent as the X-Api-Key header to authenticate the push.").addText((text) => {
-      text.inputEl.type = "password";
-      text.setValue(this.plugin.settings.scorePushApiKey).onChange(async (value) => {
-        this.plugin.settings.scorePushApiKey = value.trim();
-        await this.plugin.saveSettings();
+      }));
+    } });
+    group.items.push({ name: "API key", desc: "Sent as the X-Api-Key header to authenticate the push.", render: (setting) => {
+      setting.setName("API key").setDesc("Sent as the X-Api-Key header to authenticate the push.").addText((text2) => {
+        text2.inputEl.type = "password";
+        text2.setValue(this.plugin.settings.scorePushApiKey).onChange(async (value) => {
+          this.plugin.settings.scorePushApiKey = value.trim();
+          await this.plugin.saveSettings();
+        });
       });
-    });
-    new import_obsidian3.Setting(containerEl).setName("Auto-push after scoring").setDesc("Push scores to the endpoint whenever staleness scores update.").addToggle(
-      (toggle) => toggle.setValue(this.plugin.settings.autoPushScores).onChange(async (value) => {
+    } });
+    group.items.push({ name: "Auto-push after scoring", desc: "Push scores to the endpoint whenever staleness scores update.", render: (setting) => {
+      setting.setName("Auto-push after scoring").setDesc("Push scores to the endpoint whenever staleness scores update.").addToggle((toggle) => toggle.setValue(this.plugin.settings.autoPushScores).onChange(async (value) => {
         this.plugin.settings.autoPushScores = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("People graph web view").setHeading();
-    new import_obsidian3.Setting(containerEl).setName("Graph URL").setDesc("Deployment to push your people graph to. Empty disables pushing.").addText(
-      (text) => text.setValue(this.plugin.settings.graphPushUrl).onChange(async (value) => {
+      }));
+    } });
+    group = { type: "group", heading: "People graph web view", items: [] };
+    definitions.push(group);
+    group.items.push({ name: "Graph URL", desc: "Deployment to push your people graph to and open with the graph command. Empty opens the hosted graph and disables pushing.", render: (setting) => {
+      setting.setName("Graph URL").setDesc("Deployment to push your people graph to and open with the graph command. Empty opens the hosted graph and disables pushing.").addText((text2) => text2.setValue(this.plugin.settings.graphPushUrl).onChange(async (value) => {
         this.plugin.settings.graphPushUrl = value.trim();
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Graph push token").setDesc("Mint it on the graph page after signing in \u2014 pushes are tied to your account.").addText((text) => {
-      text.inputEl.type = "password";
-      text.setValue(this.plugin.settings.graphPushToken).onChange(async (value) => {
-        this.plugin.settings.graphPushToken = value.trim();
-        await this.plugin.saveSettings();
+      }));
+    } });
+    group.items.push({ name: "Graph push token", desc: "Mint it on the graph page after signing in \u2014 pushes are tied to your account.", render: (setting) => {
+      setting.setName("Graph push token").setDesc("Mint it on the graph page after signing in \u2014 pushes are tied to your account.").addText((text2) => {
+        text2.inputEl.type = "password";
+        text2.setValue(this.plugin.settings.graphPushToken).onChange(async (value) => {
+          this.plugin.settings.graphPushToken = value.trim();
+          await this.plugin.saveSettings();
+        });
       });
-    });
-    new import_obsidian3.Setting(containerEl).setName("Push people graph to web").setDesc("Upload your current people and connections to the graph URL above, then refresh the web page.").addButton((button2) => button2.setButtonText("Push graph").setCta().onClick(async () => {
-      button2.setDisabled(true).setButtonText("Pushing\u2026");
-      try {
-        await this.plugin.pushPeopleGraph();
-      } finally {
-        button2.setDisabled(false).setButtonText("Push graph");
-      }
-    }));
-    new import_obsidian3.Setting(containerEl).setName("Contact notes").setHeading();
-    new import_obsidian3.Setting(containerEl).setName("Create contact notes").setDesc("Auto-create a vault note for each contact in a people/ folder").addToggle(
-      (toggle) => toggle.setValue(this.plugin.settings.createContactNotes).onChange(async (value) => {
+    } });
+    group.items.push({ name: "Push people graph to web", desc: "Upload your current people and connections to the graph URL above, then refresh the web page.", render: (setting) => {
+      setting.setName("Push people graph to web").setDesc("Upload your current people and connections to the graph URL above, then refresh the web page.").addButton((button2) => button2.setButtonText("Push graph").setCta().onClick(async () => {
+        button2.setDisabled(true).setButtonText("Pushing\u2026");
+        try {
+          await this.plugin.pushPeopleGraph();
+        } finally {
+          button2.setDisabled(false).setButtonText("Push graph");
+        }
+      }));
+    } });
+    group = { type: "group", heading: "Contact notes", items: [] };
+    definitions.push(group);
+    group.items.push({ name: "Create contact notes", desc: "Auto-create a vault note for each contact in a people/ folder", render: (setting) => {
+      setting.setName("Create contact notes").setDesc("Auto-create a vault note for each contact in a people/ folder").addToggle((toggle) => toggle.setValue(this.plugin.settings.createContactNotes).onChange(async (value) => {
         this.plugin.settings.createContactNotes = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Contact notes folder").setDesc("Vault folder for contact notes").addText(
-      (text) => text.setValue(this.plugin.settings.contactNotesFolder).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Contact notes folder", desc: "Vault folder for contact notes", render: (setting) => {
+      setting.setName("Contact notes folder").setDesc("Vault folder for contact notes").addText((text2) => text2.setValue(this.plugin.settings.contactNotesFolder).onChange(async (value) => {
         this.plugin.settings.contactNotesFolder = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Enrichment").setHeading();
-    containerEl.createEl("p", {
-      text: "Relationship mapping and AI-powered people enrichment. Scans your people pages and builds a relationship graph.",
-      cls: "setting-item-description"
-    });
-    new import_obsidian3.Setting(containerEl).setName("Your name").setDesc("How you should be referred to on enriched people pages (e.g., 'How Alex knows them'). Leave blank to use 'the vault owner'.").addText(
-      (text) => text.setPlaceholder("Your full name").setValue(this.plugin.settings.vaultOwnerName).onChange(async (value) => {
+      }));
+    } });
+    group = { type: "group", heading: "Enrichment", items: [] };
+    definitions.push(group);
+    group.items.push({ name: "Relationship mapping and AI-powered people enrichment. Scans your people pages and builds a relationship graph." });
+    group.items.push({ name: "Your name", desc: "Your name on enriched people pages. Leave blank to refer to you as the vault owner.", render: (setting) => {
+      setting.setName("Your name").setDesc("Your name on enriched people pages. Leave blank to refer to you as the vault owner.").addText((text2) => text2.setPlaceholder("Your full name").setValue(this.plugin.settings.vaultOwnerName).onChange(async (value) => {
         this.plugin.settings.vaultOwnerName = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("People pages folder").setDesc("Vault folder containing your people notes (e.g., 'people pages')").addText(
-      (text) => text.setValue(this.plugin.settings.peopleFolder).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "People pages folder", desc: "Vault folder containing your people notes (for example, 'people pages')", render: (setting) => {
+      setting.setName("People pages folder").setDesc("Vault folder containing your people notes (for example, 'people pages')").addText((text2) => text2.setValue(this.plugin.settings.peopleFolder).onChange(async (value) => {
         this.plugin.settings.peopleFolder = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Companies folder").setDesc("Vault folder for company pages. New companies are auto-created here.").addText(
-      (text) => text.setValue(this.plugin.settings.companiesFolder).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Companies folder", desc: "Vault folder for company pages. New companies are auto-created here.", render: (setting) => {
+      setting.setName("Companies folder").setDesc("Vault folder for company pages. New companies are auto-created here.").addText((text2) => text2.setValue(this.plugin.settings.companiesFolder).onChange(async (value) => {
         this.plugin.settings.companiesFolder = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("API key").setDesc("Required for AI analysis. Relationship mapping works without it.").addText((text) => {
-      text.setPlaceholder("Your API key").setValue(this.plugin.settings.anthropicApiKey).onChange(async (value) => {
-        this.plugin.settings.anthropicApiKey = value;
+      }));
+    } });
+    group.items.push({ name: "Pre-meeting brief note", desc: "Vault path of the brief note. It is rebuilt after each sync; edits there are overwritten.", render: (setting) => {
+      setting.setName("Pre-meeting brief note").setDesc("Vault path of the brief note. It is rebuilt after each sync; edits there are overwritten.").addText((text2) => text2.setValue(this.plugin.settings.briefPath).onChange(async (value) => {
+        this.plugin.settings.briefPath = value;
         await this.plugin.saveSettings();
+      }));
+    } });
+    group.items.push({ name: "API key", desc: "Required for AI analysis. Relationship mapping works without it.", render: (setting) => {
+      setting.setName("API key").setDesc("Required for AI analysis. Relationship mapping works without it.").addText((text2) => {
+        text2.setPlaceholder("Your API key").setValue(this.plugin.settings.anthropicApiKey).onChange(async (value) => {
+          this.plugin.settings.anthropicApiKey = value;
+          await this.plugin.saveSettings();
+        });
+        text2.inputEl.type = "password";
       });
-      text.inputEl.type = "password";
-    });
-    new import_obsidian3.Setting(containerEl).setName("Model").setDesc("Model for analysis").addDropdown((dd) => {
-      dd.addOption("claude-sonnet-4-6", "Sonnet 4.6 (fast)");
-      dd.addOption("claude-opus-4-6", "Opus 4.6 (thorough)");
-      dd.addOption("claude-haiku-4-5-20251001", "Haiku 4.5 (cheap)");
-      dd.setValue(this.plugin.settings.harperModel);
-      dd.onChange(async (value) => {
-        this.plugin.settings.harperModel = value;
-        await this.plugin.saveSettings();
+    } });
+    group.items.push({ name: "Model", desc: "Model for analysis", render: (setting) => {
+      setting.setName("Model").setDesc("Model for analysis").addDropdown((dd) => {
+        dd.addOption("claude-sonnet-4-6", "Sonnet 4.6 (fast)");
+        dd.addOption("claude-opus-4-6", "Opus 4.6 (thorough)");
+        dd.addOption("claude-haiku-4-5-20251001", "Haiku 4.5 (cheap)");
+        dd.setValue(this.plugin.settings.harperModel);
+        dd.onChange(async (value) => {
+          this.plugin.settings.harperModel = value;
+          await this.plugin.saveSettings();
+        });
       });
-    });
-    new import_obsidian3.Setting(containerEl).setName("Enrich on sync").setDesc("Automatically run enrichment after sync").addToggle(
-      (toggle) => toggle.setValue(this.plugin.settings.enrichOnSync).onChange(async (value) => {
+    } });
+    group.items.push({ name: "AI enrichment on sync", desc: "Optional AI rewrite after sync. Local relationship mapping runs automatically without AI.", render: (setting) => {
+      setting.setName("AI enrichment on sync").setDesc("Optional AI rewrite after sync. Local relationship mapping runs automatically without AI.").addToggle((toggle) => toggle.setValue(this.plugin.settings.enrichOnSync).onChange(async (value) => {
         this.plugin.settings.enrichOnSync = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Enrich all people").setDesc("Run relationship mapping and AI enrichment on all people pages").addButton(
-      (btn) => btn.setButtonText("Enrich all").setCta().onClick(async () => {
+      }));
+    } });
+    group.items.push({ name: "Enrich all people", desc: "Run relationship mapping and AI enrichment on all people pages", render: (setting) => {
+      setting.setName("Enrich all people").setDesc("Run relationship mapping and AI enrichment on all people pages").addButton((btn) => btn.setButtonText("Enrich all").setCta().onClick(async () => {
         await this.plugin.enrichAllPeople();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Map relationships only").setDesc("Build relationship graph without AI analysis (free, instant)").addButton(
-      (btn) => btn.setButtonText("Map only").onClick(async () => {
+      }));
+    } });
+    group.items.push({ name: "Map relationships only", desc: "Build relationship graph without AI analysis (free, instant)", render: (setting) => {
+      setting.setName("Map relationships only").setDesc("Build relationship graph without AI analysis (free, instant)").addButton((btn) => btn.setButtonText("Map only").onClick(async () => {
         await this.plugin.enrichAllPeople(true);
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Base view").setHeading();
-    containerEl.createEl("p", {
-      text: "Staleness scoring tracks relationship freshness. The base view gives you a sortable table of all your contacts with status indicators.",
-      cls: "setting-item-description"
-    });
-    new import_obsidian3.Setting(containerEl).setName("Auto-update staleness after sync").setDesc("Automatically recompute scores and update people pages after each Gmail sync").addToggle(
-      (toggle) => toggle.setValue(this.plugin.settings.autoUpdateStaleness).onChange(async (value) => {
+      }));
+    } });
+    group = { type: "group", heading: "Base view", items: [] };
+    definitions.push(group);
+    group.items.push({ name: "Staleness scoring tracks relationship freshness. The base view gives you a sortable table of all your contacts with status indicators." });
+    group.items.push({ name: "Auto-update staleness after sync", desc: "Automatically recompute scores and update people pages after each Gmail sync", render: (setting) => {
+      setting.setName("Auto-update staleness after sync").setDesc("Automatically recompute scores and update people pages after each Gmail sync").addToggle((toggle) => toggle.setValue(this.plugin.settings.autoUpdateStaleness).onChange(async (value) => {
         this.plugin.settings.autoUpdateStaleness = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Debug scoring").setDesc("Log every contact's score inputs to the console. Useful for tuning; slow and memory-hungry on large vaults.").addToggle(
-      (toggle) => toggle.setValue(this.plugin.settings.debugScoring).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Debug scoring", desc: "Log every contact's score inputs to the console. Useful for tuning; slow and memory-hungry on large vaults.", render: (setting) => {
+      setting.setName("Debug scoring").setDesc("Log every contact's score inputs to the console. Useful for tuning; slow and memory-hungry on large vaults.").addToggle((toggle) => toggle.setValue(this.plugin.settings.debugScoring).onChange(async (value) => {
         this.plugin.settings.debugScoring = value;
         await this.plugin.saveSettings();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Staleness update schedule").setDesc("Run staleness updates on a timer (in addition to after-sync). Set to 0 to only update after syncs.").addDropdown(
-      (drop) => drop.addOption("0", "Only after sync").addOption("6", "Every 6 hours").addOption("12", "Every 12 hours").addOption("24", "Every day").addOption("48", "Every 2 days").addOption("168", "Every week").setValue(String(this.plugin.settings.stalenessUpdateInterval)).onChange(async (value) => {
+      }));
+    } });
+    group.items.push({ name: "Staleness update schedule", desc: "Run staleness updates on a timer (in addition to after-sync). Set to 0 to only update after syncs.", render: (setting) => {
+      setting.setName("Staleness update schedule").setDesc("Run staleness updates on a timer (in addition to after-sync). Set to 0 to only update after syncs.").addDropdown((drop) => drop.addOption("0", "Only after sync").addOption("6", "Every 6 hours").addOption("12", "Every 12 hours").addOption("24", "Every day").addOption("48", "Every 2 days").addOption("168", "Every week").setValue(String(this.plugin.settings.stalenessUpdateInterval)).onChange(async (value) => {
         this.plugin.settings.stalenessUpdateInterval = parseInt(value);
         await this.plugin.saveSettings();
         this.plugin.resetStalenessTimer();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Update staleness scores").setDesc("Compute freshness scores and write to frontmatter on all people pages").addButton(
-      (btn) => btn.setButtonText("Score all").setCta().onClick(async () => {
+      }));
+    } });
+    group.items.push({ name: "Update staleness scores", desc: "Compute freshness scores and write to frontmatter on all people pages", render: (setting) => {
+      setting.setName("Update staleness scores").setDesc("Compute freshness scores and write to frontmatter on all people pages").addButton((btn) => btn.setButtonText("Score all").setCta().onClick(async () => {
         await this.plugin.updateStaleness();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Create base").setDesc("Generate an Obsidian base file with contact table views sorted by staleness").addButton(
-      (btn) => btn.setButtonText("Create base").setCta().onClick(async () => {
+      }));
+    } });
+    group.items.push({ name: "Create base", desc: "Generate an Obsidian base file with contact table views sorted by staleness", render: (setting) => {
+      setting.setName("Create base").setDesc("Generate an Obsidian base file with contact table views sorted by staleness").addButton((btn) => btn.setButtonText("Create base").setCta().onClick(async () => {
         await this.plugin.createBase();
-      })
-    );
-    new import_obsidian3.Setting(containerEl).setName("Create quadrant view").setDesc("Generate a 2\xD72 quadrant map (Quadrants.md) showing all contacts grouped by nurture / re-engage / developing / deprioritize").addButton(
-      (btn) => btn.setButtonText("Create quadrants").setCta().onClick(async () => {
+      }));
+    } });
+    group.items.push({ name: "Create quadrant view", desc: "Generate a 2\xD72 quadrant map showing all contacts grouped by nurture / re-engage / developing / deprioritize", render: (setting) => {
+      setting.setName("Create quadrant view").setDesc("Generate a 2\xD72 quadrant map showing all contacts grouped by nurture / re-engage / developing / deprioritize").addButton((btn) => btn.setButtonText("Create quadrants").setCta().onClick(async () => {
         await this.plugin.createQuadrantView();
-      })
-    );
+      }));
+    } });
+    return definitions;
   }
 };
 
@@ -2210,26 +2553,31 @@ var GmailCrmSettingTab = class extends import_obsidian3.PluginSettingTab {
 var import_http = __toESM(require("http"));
 var PORT = 42813;
 var HOST = "127.0.0.1";
-function startOAuthCallbackServer() {
+function startOAuthCallbackServer(expectedState) {
   return new Promise((resolve, reject) => {
     let settled = false;
     const server = import_http.default.createServer((req, res) => {
       var _a;
       const url = new URL((_a = req.url) != null ? _a : "/", `http://${HOST}:${PORT}`);
       if (url.pathname === "/callback") {
+        if (req.method !== "GET" || url.searchParams.get("state") !== expectedState) {
+          res.writeHead(400, { "Content-Type": "text/plain" });
+          res.end("Invalid authorization state. Return to Obsidian and try again.");
+          return;
+        }
         const code = url.searchParams.get("code");
         const error = url.searchParams.get("error");
         res.writeHead(200, { "Content-Type": "text/html" });
         if (code) {
           res.end(
-            "<html><body><h2>Gmail CRM connected!</h2><p>You can close this tab and return to Obsidian.</p></body></html>"
+            "<html><body><h2>People Data Sync connected!</h2><p>You can close this tab and return to Obsidian.</p></body></html>"
           );
           settled = true;
           server.close();
           resolve(code);
         } else {
           res.end(
-            `<html><body><h2>Authorization failed</h2><p>${error != null ? error : "Unknown error"}</p></body></html>`
+            "<html><body><h2>Authorization failed</h2><p>Return to Obsidian and try connecting again.</p></body></html>"
           );
           settled = true;
           server.close();
@@ -2240,14 +2588,17 @@ function startOAuthCallbackServer() {
         res.end();
       }
     });
+    let timer;
+    server.once("close", () => window.clearTimeout(timer));
     server.once("error", (error) => {
+      window.clearTimeout(timer);
       if (!settled) {
         settled = true;
         reject(error);
       }
     });
     server.listen(PORT, HOST);
-    setTimeout(() => {
+    timer = window.setTimeout(() => {
       if (!settled) {
         settled = true;
         server.close();
@@ -2259,6 +2610,9 @@ function startOAuthCallbackServer() {
 
 // src/relationships.ts
 var import_obsidian4 = require("obsidian");
+function sourceContentForMapping(content) {
+  return content.replace(/\n## Relationships\n[\s\S]*?(?=\n## |\s*$)/, "");
+}
 function buildNameTrie(names) {
   const root = { children: /* @__PURE__ */ new Map() };
   for (const name of names) {
@@ -2305,14 +2659,15 @@ var RelationshipEngine = class {
       if (!(child instanceof import_obsidian4.TFile) || child.extension !== "md") continue;
       if (child.basename === "_Quadrants" || child.basename === "Quadrants") continue;
       const content = await this.vault.read(child);
+      const sourceContent = sourceContentForMapping(content);
       const name = child.basename.replace(/^p-\s*/, "");
       const wikiLinks = [];
       const linkRegex = /\[\[p-\s*([^\]|]+?)(?:\|[^\]]*?)?\]\]/g;
       let match;
-      while ((match = linkRegex.exec(content)) !== null) {
+      while ((match = linkRegex.exec(sourceContent)) !== null) {
         wikiLinks.push(match[1].trim());
       }
-      const emailMatch = content.match(/\*\*Email:\*\*\s*(.+)/);
+      const emailMatch = sourceContent.match(/\*\*Email:\*\*\s*(.+)/);
       const emails = [];
       const addEmail = (value) => {
         const cleaned = value.replace(/[<>]/g, "").replace(/^["']|["']$/g, "").trim().toLowerCase();
@@ -2324,7 +2679,7 @@ var RelationshipEngine = class {
           addEmail(token);
         }
       }
-      const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
+      const fmMatch = sourceContent.match(/^---\n([\s\S]*?)\n---/);
       if (fmMatch) {
         for (const field of ["emails", "aliases"]) {
           const yamlList = fmMatch[1].match(new RegExp(`${field}:\\s*\\n((?:\\s+-\\s+\\S+@\\S+\\n?)+)`));
@@ -2339,17 +2694,17 @@ var RelationshipEngine = class {
           addEmail(yamlEmailScalar[1]);
         }
       }
-      const roleMatch = content.match(/\*\*Role\/Company:\*\*\s*(.+)/);
-      const introMatch = content.match(
+      const roleMatch = sourceContent.match(/\*\*Role\/Company:\*\*\s*(.+)/);
+      const introMatch = sourceContent.match(
         /(?:introduced by|via|through)\s+(?:\[\[p-\s*)?([A-Z][a-z]+ [A-Z][a-z]+)/i
       );
       const meetings = [];
       const meetingRegex = /###\s+(\d{4}-\d{2}-\d{2})\s*[—–-]\s*(.+)/g;
-      while ((match = meetingRegex.exec(content)) !== null) {
+      while ((match = meetingRegex.exec(sourceContent)) !== null) {
         meetings.push({ date: match[1], title: match[2].trim() });
       }
-      const howMatch = content.match(/\*\*How .+? knows them:\*\*\s*(.+)/);
-      const ctxMatch = content.match(/\*\*Key context:\*\*\s*(.+)/);
+      const howMatch = sourceContent.match(/\*\*How .+? knows them:\*\*\s*(.+)/);
+      const ctxMatch = sourceContent.match(/\*\*Key context:\*\*\s*(.+)/);
       pages[name] = {
         name,
         path: child.path,
@@ -2379,10 +2734,10 @@ var RelationshipEngine = class {
     multiWordNames.forEach((name, position) => nameOrder.set(name, position));
     const nameTrie = buildNameTrie(multiWordNames);
     for (const [name, page] of Object.entries(pages)) {
-      for (const link of page.wikiLinks) {
-        if (allNames.has(link) && link !== name) {
+      for (const link2 of page.wikiLinks) {
+        if (allNames.has(link2) && link2 !== name) {
           graph[name].push({
-            target: link,
+            target: link2,
             type: "wiki_link",
             context: "Referenced in notes"
           });
@@ -2404,7 +2759,7 @@ var RelationshipEngine = class {
         }
       }
       const wikiLinks = new Set(page.wikiLinks);
-      const mentioned = findMentionedNames(page.content, nameTrie);
+      const mentioned = findMentionedNames(sourceContentForMapping(page.content), nameTrie);
       const ordered = Array.from(mentioned).sort(
         (a, b) => {
           var _a2, _b2;
@@ -2581,7 +2936,7 @@ var RelationshipEngine = class {
           };
         }
       }
-      console.log(`[Gmail CRM] Page-to-contact match: ${matched}/${attempted}`, {
+      console.debug(`[People Data Sync] Page-to-contact match: ${matched}/${attempted}`, {
         totalPages: Object.keys(pages).length,
         unmatchedSample: unmatchedSamples
       });
@@ -2819,7 +3174,7 @@ function setScoringDebug(enabled) {
   scoringDebugEnabled = enabled;
 }
 function logScoring(name, details) {
-  console.log(`[Gmail CRM] Scoring: ${name}`, details);
+  console.debug(`[People Data Sync] Scoring: ${name}`, details);
 }
 function computeStaleness(page, relationships) {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i;
@@ -3097,6 +3452,19 @@ async function pushScores(config, scored) {
   return contacts.length;
 }
 
+// shared/measured-contact.ts
+function measuredContact(value, now = Date.now()) {
+  if (!value || typeof value !== "object") return null;
+  const v = value;
+  if (v.version !== 1) return null;
+  const count = (n) => Number.isSafeInteger(n) && Number(n) >= 0 && Number(n) <= 1e7;
+  if (!count(v.sent) || !count(v.received) || !count(v.meetings)) return null;
+  const date = (d) => typeof d === "string" && Number.isFinite(Date.parse(d)) && Date.parse(d) > 0 && Date.parse(d) <= now;
+  if (v.sent + v.received > 0 && !date(v.lastEmail) || v.meetings > 0 && !date(v.lastMeeting)) return null;
+  if (!v.sent && !v.received && !v.meetings) return null;
+  return { version: 1, sent: v.sent, received: v.received, lastEmail: v.sent + v.received ? new Date(v.lastEmail).toISOString() : null, meetings: v.meetings, lastMeeting: v.meetings ? new Date(v.lastMeeting).toISOString() : null };
+}
+
 // src/graph-push.ts
 var import_obsidian7 = require("obsidian");
 
@@ -3107,10 +3475,10 @@ var MAX_PUSH_THEME_SIGNALS = 5e3;
 // src/graph-push.ts
 var MAX_EDGE_CONTEXTS = 5;
 var MAX_CONTEXT_CHARS = 120;
-var MAX_NODES = 1500;
+var MAX_NODES = 1e4;
 var BYTE_BUDGET = 16e5;
 var MIN_NODES = 200;
-async function buildGraphPayload(contacts, edges, salt, themeInputs = []) {
+async function buildGraphPayload(contacts, edges, salt, themeInputs = [], workspaces = []) {
   var _a, _b, _c;
   const byEmail = /* @__PURE__ */ new Map();
   for (const c of contacts) {
@@ -3156,16 +3524,15 @@ async function buildGraphPayload(contacts, edges, salt, themeInputs = []) {
   let ctxPerEdge = MAX_EDGE_CONTEXTS;
   for (; ; ) {
     const boundedThemes = limitThemesByPerson(themeInputs, byEmail, themeCandidatesPerPerson);
-    const kept = byEmail.size <= cap ? byConnectivity : byConnectivity.slice(0, cap).filter((email) => {
-      var _a2;
-      return ((_a2 = wdeg.get(email)) != null ? _a2 : 0) > 0;
-    });
+    const kept = byConnectivity.slice(0, cap);
     const keptSet = new Set(kept);
     const nodes = [];
     for (const email of kept) {
       const c = byEmail.get(email);
       nodes.push({
         id: await idFor(email),
+        ...measuredContact(c.measuredContact) ? { measuredContact: measuredContact(c.measuredContact) } : {},
+        ...workspaces.length ? { workspaceIdentities: Object.fromEntries(await Promise.all(workspaces.map(async (w) => [w.id, await workspaceIdentity(w.key, email)]))) } : {},
         name: c.name,
         role: (_c = c.role) == null ? void 0 : _c.slice(0, 200),
         photoUrl: safeGraphPhoto(c.photoUrl),
@@ -3192,6 +3559,7 @@ async function buildGraphPayload(contacts, edges, salt, themeInputs = []) {
     const pushedAt = (/* @__PURE__ */ new Date()).toISOString();
     const { themes, themeSignals } = await graphThemesFor(keptSet, boundedThemes, idFor, salt, pushedAt);
     const payload = {
+      coverage: { totalContacts: byEmail.size, publishedContacts: nodes.length, excludedContacts: byEmail.size - nodes.length },
       pushedAt,
       nodes,
       edges: edgesOut,
@@ -3323,9 +3691,28 @@ function safeGraphPhoto(value) {
     return void 0;
   }
 }
+async function fetchMatchingWorkspaces(config) {
+  const res = await (0, import_obsidian7.requestUrl)({ url: `${config.url.replace(/\/$/, "")}/api/matching-workspaces`, method: "GET", headers: { Authorization: `Bearer ${config.token}` }, throw: false });
+  if (res.status === 404) return [];
+  if (res.status !== 200) throw new Error(`Could not prepare shared identity matching (${res.status}). Retry the push.`);
+  const value = res.json;
+  if (!value || !Array.isArray(value.workspaces) || value.workspaces.length > 8) throw new Error("Invalid shared matching configuration");
+  const workspaces = [];
+  for (const raw of value.workspaces) {
+    if (!raw || typeof raw !== "object") throw new Error("Invalid shared matching configuration");
+    const item = raw;
+    if (typeof item.id !== "string" || !/^[a-zA-Z0-9-]{1,80}$/.test(item.id) || typeof item.key !== "string" || !item.key) throw new Error("Invalid shared matching configuration");
+    workspaces.push({ id: item.id, key: item.key });
+  }
+  return workspaces;
+}
+async function workspaceIdentity(key, email) {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(email.trim().toLowerCase()))));
+}
 
 // src/theme-candidates.ts
-var DAY2 = 864e5;
+var DAY3 = 864e5;
 var MAX_PER_PERSON = 12;
 var MAX_PHRASE_CHARS = 80;
 var MEETING_LOOKBACK_DAYS = 90;
@@ -3385,7 +3772,7 @@ async function buildLocalThemeCandidates(pages, events, now = Date.now()) {
     if (event.kind !== "meeting") continue;
     const email = validEmail(event.email);
     const observedAt = iso(event.date);
-    if (!email || !observedAt || Date.parse(observedAt) > now || now - Date.parse(observedAt) > MEETING_LOOKBACK_DAYS * DAY2) continue;
+    if (!email || !observedAt || Date.parse(observedAt) > now || now - Date.parse(observedAt) > MEETING_LOOKBACK_DAYS * DAY3) continue;
     const canonicalName = phrase(event.title);
     if (!canonicalName) continue;
     const fragment = `calendar:${event.id}:${event.sourceId}:${observedAt}:${canonicalName}`;
@@ -3476,7 +3863,7 @@ var import_obsidian8 = require("obsidian");
 var CALENDAR_API_BASE = "https://www.googleapis.com/calendar/v3";
 async function syncCalendarData(settings, contacts, userEmail, onInteractions) {
   if (!settings.accessToken) {
-    console.warn("[Gmail CRM] Calendar sync skipped \u2014 no access token");
+    console.warn("[People Data Sync] Calendar sync skipped \u2014 no access token");
     return;
   }
   let stats;
@@ -3484,18 +3871,42 @@ async function syncCalendarData(settings, contacts, userEmail, onInteractions) {
     stats = await fetchCalendarStats(settings, (userEmail != null ? userEmail : "").toLowerCase());
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.warn(`[Gmail CRM] Calendar sync failed (non-fatal): ${msg}`);
+    console.warn(`[People Data Sync] Calendar sync failed (non-fatal): ${msg}`);
     return;
   }
   await (onInteractions == null ? void 0 : onInteractions([...stats.values()].flatMap((s) => s.events)));
   mergeCalendarStats(contacts, stats);
-  console.log(`[Gmail CRM] Calendar sync complete \u2014 updated ${stats.size} contacts`);
+  console.debug(`[People Data Sync] Calendar sync complete \u2014 updated ${stats.size} contacts`);
 }
 async function getHeaders(settings) {
   return { Authorization: `Bearer ${settings.accessToken}` };
 }
+async function fetchUpcomingInvites(settings, days) {
+  var _a;
+  const headers = await getHeaders(settings);
+  const now = /* @__PURE__ */ new Date();
+  const invites = [];
+  let pageToken;
+  do {
+    const params = new URLSearchParams({
+      timeMin: now.toISOString(),
+      timeMax: new Date(now.getTime() + days * 864e5).toISOString(),
+      maxResults: "250",
+      singleEvents: "true",
+      orderBy: "startTime",
+      fields: "items(id,summary,start,attendees,status),nextPageToken"
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+    const resp = await (0, import_obsidian8.requestUrl)({ url: `${CALENDAR_API_BASE}/calendars/primary/events?${params.toString()}`, headers, throw: false });
+    if (resp.status < 200 || resp.status >= 300) throw new Error(`Calendar API HTTP ${resp.status}`);
+    const data = resp.json;
+    invites.push(...(_a = data.items) != null ? _a : []);
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+  return invites;
+}
 async function fetchCalendarStats(settings, ownerEmail) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
   const headers = await getHeaders(settings);
   const now = /* @__PURE__ */ new Date();
   const yearAgo = new Date(now.getTime() - 365 * 864e5);
@@ -3559,7 +3970,7 @@ async function fetchCalendarStats(settings, ownerEmail) {
           statsMap.set(email, stat);
         }
         if (event.id && ownerAccepted && attendee.responseStatus === "accepted") {
-          stat.events.push({ id: event.id, email, date: eventDate.toISOString(), kind: "meeting", title: (_m = event.summary) != null ? _m : "Calendar meeting", sourceId: event.id });
+          stat.events.push({ id: event.id, email, date: eventDate.toISOString(), kind: "meeting", title: (_m = event.summary) != null ? _m : "Calendar meeting", sourceId: event.id, ...((_n = attendee.displayName) == null ? void 0 : _n.trim()) ? { name: attendee.displayName.trim() } : {} });
         }
         stat.meetings++;
         if (ownerAccepted && attendee.responseStatus === "accepted") {
@@ -3605,7 +4016,7 @@ function logoUrlForDomain(domain) {
 }
 var RATE_LIMIT_RETRIES = 3;
 var RATE_LIMIT_PAUSE_MS = 15e3;
-var defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+var defaultSleep = (ms) => new Promise((r) => window.setTimeout(r, ms));
 async function syncContactPhotos(settings, contacts, onProgress, options = {}) {
   var _a, _b, _c;
   if (!settings.accessToken) {
@@ -3992,14 +4403,14 @@ ${content}`;
     }
     return { role, company: null };
   }
-  async setCanonicalLink(file, link, cachedContent) {
+  async setCanonicalLink(file, link2, cachedContent) {
     var _a;
     const content = cachedContent != null ? cachedContent : await this.vault.read(file);
     const fields = {
-      canonical_id: link.canonicalId,
-      last_canonical_sync: (_a = link.syncedAt) != null ? _a : (/* @__PURE__ */ new Date()).toISOString()
+      canonical_id: link2.canonicalId,
+      last_canonical_sync: (_a = link2.syncedAt) != null ? _a : (/* @__PURE__ */ new Date()).toISOString()
     };
-    if (link.aliases && link.aliases.length > 0) fields.aliases = link.aliases;
+    if (link2.aliases && link2.aliases.length > 0) fields.aliases = link2.aliases;
     const updated = this.mergeFrontmatter(content, fields);
     if (updated !== content) {
       await this.vault.modify(file, updated);
@@ -4402,8 +4813,95 @@ async function createBaseView(vault, peopleFolder) {
   return basePath;
 }
 
-// src/quadrant-view.ts
+// src/graph-view.ts
+var HOSTED_PEOPLE_GRAPH_URL = "https://people-graph.kayarjones901.workers.dev/";
+function graphViewUrl(configuredUrl) {
+  const value = configuredUrl.trim();
+  if (!value) return HOSTED_PEOPLE_GRAPH_URL;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// src/people-graph-view.ts
+var import_electron = require("electron");
 var import_obsidian12 = require("obsidian");
+var PEOPLE_GRAPH_VIEW = "gmail-crm-people-graph";
+var PeopleGraphView = class extends import_obsidian12.ItemView {
+  constructor(leaf, getUrl) {
+    super(leaf);
+    this.getUrl = getUrl;
+  }
+  getViewType() {
+    return PEOPLE_GRAPH_VIEW;
+  }
+  getDisplayText() {
+    return "People graph";
+  }
+  getIcon() {
+    return "git-fork";
+  }
+  async onOpen() {
+    this.render();
+  }
+  render() {
+    var _a;
+    (_a = this.stopListening) == null ? void 0 : _a.call(this);
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("gmail-crm-people-graph");
+    const toolbar = root.createDiv({ cls: "gmail-crm-people-graph-toolbar" });
+    const refresh = toolbar.createEl("button", { text: "Refresh" });
+    refresh.onclick = () => this.render();
+    const browser = toolbar.createEl("button", { text: "Open in browser" });
+    browser.onclick = () => {
+      const url2 = this.getUrl();
+      if (url2) void import_electron.shell.openExternal(url2);
+    };
+    root.createEl("p", {
+      cls: "gmail-crm-people-graph-help",
+      text: "Online people workspace. Choose your shared network in the app. Sign in using your browser, approve the connection, then return here."
+    });
+    const url = this.getUrl();
+    browser.disabled = !url;
+    if (!url) {
+      root.createEl("p", { text: "Set a valid HTTP or HTTPS graph URL in plugin settings, then refresh." });
+      return;
+    }
+    const frame = root.createEl("iframe", { cls: "gmail-crm-people-graph-frame" });
+    frame.title = "People personal and shared networks";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads");
+    frame.referrerPolicy = "no-referrer";
+    const embedded = new URL(url);
+    embedded.searchParams.set("obsidian", "1");
+    const receive = (event) => {
+      const data = event.data;
+      if (!data || typeof data !== "object" || !("type" in data) || !("url" in data) || typeof data.url !== "string") return;
+      if (event.source !== frame.contentWindow || event.origin !== embedded.origin || data.type !== "people:browser-signin") return;
+      try {
+        const target = new URL(data.url);
+        if (target.origin !== embedded.origin || target.pathname !== "/desktop-signin.html" || !/^#[a-f0-9]{64}$/.test(target.hash)) return;
+        void import_electron.shell.openExternal(target.href);
+      } catch (e) {
+      }
+    };
+    window.addEventListener("message", receive);
+    this.stopListening = () => window.removeEventListener("message", receive);
+    frame.src = embedded.href;
+  }
+  async onClose() {
+    var _a;
+    (_a = this.stopListening) == null ? void 0 : _a.call(this);
+    this.stopListening = void 0;
+    this.contentEl.empty();
+  }
+};
+
+// src/quadrant-view.ts
+var import_obsidian13 = require("obsidian");
 var QUADRANT_ORDER = ["nurture", "re-engage", "developing", "deprioritize", "suppressed"];
 var QUADRANT_LABELS = {
   nurture: { title: "NURTURE", subtitle: "strong + active" },
@@ -4412,10 +4910,10 @@ var QUADRANT_LABELS = {
   deprioritize: { title: "DEPRIORITIZE", subtitle: "weak + dormant" },
   suppressed: { title: "SUPPRESSED", subtitle: "human-overridden (suppress / delete)" }
 };
-async function writeQuadrantView(vault, peopleFolder) {
+async function writeQuadrantView(vault, peopleFolder, fileManager) {
   var _a, _b, _c;
-  const folder = vault.getAbstractFileByPath((0, import_obsidian12.normalizePath)(peopleFolder));
-  if (!(folder instanceof import_obsidian12.TFolder)) {
+  const folder = vault.getAbstractFileByPath((0, import_obsidian13.normalizePath)(peopleFolder));
+  if (!(folder instanceof import_obsidian13.TFolder)) {
     throw new Error(`People folder not found: ${peopleFolder}`);
   }
   const buckets = {
@@ -4426,7 +4924,7 @@ async function writeQuadrantView(vault, peopleFolder) {
     suppressed: []
   };
   for (const child of folder.children) {
-    if (!(child instanceof import_obsidian12.TFile) || child.extension !== "md") continue;
+    if (!(child instanceof import_obsidian13.TFile) || child.extension !== "md") continue;
     const content = await vault.read(child);
     const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
     if (!fmMatch) continue;
@@ -4455,9 +4953,9 @@ async function writeQuadrantView(vault, peopleFolder) {
     });
   }
   const html = renderGrid(buckets, peopleFolder);
-  const path = (0, import_obsidian12.normalizePath)(`${peopleFolder}/_Quadrants.md`);
+  const path = (0, import_obsidian13.normalizePath)(`${peopleFolder}/_Quadrants.md`);
   const existing = vault.getAbstractFileByPath(path);
-  if (existing instanceof import_obsidian12.TFile) {
+  if (existing instanceof import_obsidian13.TFile) {
     await vault.modify(existing, html);
   } else {
     try {
@@ -4466,11 +4964,11 @@ async function writeQuadrantView(vault, peopleFolder) {
       await vault.adapter.write(path, html);
     }
   }
-  const legacyPath = (0, import_obsidian12.normalizePath)(`${peopleFolder}/Quadrants.md`);
+  const legacyPath = (0, import_obsidian13.normalizePath)(`${peopleFolder}/Quadrants.md`);
   const legacy = vault.getAbstractFileByPath(legacyPath);
-  if (legacy instanceof import_obsidian12.TFile) {
+  if (legacy instanceof import_obsidian13.TFile) {
     try {
-      await vault.delete(legacy);
+      await fileManager.trashFile(legacy);
     } catch (e) {
     }
   }
@@ -4534,12 +5032,11 @@ function escapeHtml(s) {
 }
 
 // src/main.ts
-init_types();
 var STARTUP_SYNC_DELAY_MS = 6e4;
 var SCORING_BATCH_SIZE = 50;
 var INCREMENTAL_BATCH_SIZE = 500;
 var SCORE_DRIFT_THRESHOLD = 3;
-var GmailCrmPlugin = class extends import_obsidian13.Plugin {
+var GmailCrmPlugin = class extends import_obsidian14.Plugin {
   constructor() {
     super(...arguments);
     this.settings = DEFAULT_SETTINGS;
@@ -4553,17 +5050,19 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
     this.intelligenceNotesLoad = null;
     this.syncInterval = null;
     this.stalenessInterval = null;
+    this.oauthInProgress = false;
     /** Scored snapshot from the last staleness update, reused by the manual push command. */
     this.lastScoredPages = null;
   }
   async onload() {
+    this.registerView(PEOPLE_GRAPH_VIEW, (leaf) => new PeopleGraphView(leaf, () => graphViewUrl(this.settings.graphPushUrl)));
     await this.loadSettings();
-    this.intelligence = new IntelligenceStore(this.app.vault.adapter, (0, import_obsidian13.normalizePath)(`${this.app.vault.configDir}/plugins/gmail-crm/people-intelligence.json`));
+    this.intelligence = new IntelligenceStore(this.app.vault.adapter, (0, import_obsidian14.normalizePath)(`${this.app.vault.configDir}/plugins/gmail-crm/people-intelligence.json`));
     try {
       await this.intelligence.load();
       this.intelligenceReady = true;
     } catch (error) {
-      new import_obsidian13.Notice(`People intelligence: ${String(error)}`);
+      new import_obsidian14.Notice(`People intelligence: ${String(error)}`);
     }
     this.registerView(PEOPLE_INTELLIGENCE_VIEW, (leaf) => new PeopleIntelligenceView(leaf, (refreshNotes) => this.loadIntelligenceWorkspace(refreshNotes), {
       save: () => this.intelligence.save(),
@@ -4577,6 +5076,19 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
     this.addRibbonIcon("users", "People intelligence", () => {
       void this.openIntelligence();
     });
+    this.addCommand({ id: "link-granola-meetings", name: "Link Granola meetings to people", callback: () => {
+      void this.linkGranolaMeetings(true);
+    } });
+    this.addCommand({ id: "open-pre-meeting-brief", name: "Open pre-meeting brief", callback: () => {
+      void this.buildPreMeetingBrief(true);
+    } });
+    const relink = (0, import_obsidian14.debounce)(() => {
+      void this.linkGranolaMeetings(false);
+    }, 3e3, true);
+    this.registerEvent(this.app.metadataCache.on("changed", (_file, _data, cache) => {
+      var _a;
+      if ((_a = cache.frontmatter) == null ? void 0 : _a.granola_id) relink();
+    }));
     this.gmailApi = new GmailApi(this.settings, async (patch) => {
       Object.assign(this.settings, patch);
       await this.saveSettings();
@@ -4614,7 +5126,7 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
       name: "Enrich current person",
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
-        if (!file || !file.path.startsWith((0, import_obsidian13.normalizePath)(this.settings.peopleFolder))) {
+        if (!file || !file.path.startsWith((0, import_obsidian14.normalizePath)(this.settings.peopleFolder))) {
           return false;
         }
         if (!checking) {
@@ -4664,6 +5176,13 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
       name: "Push people graph to web",
       callback: () => {
         void this.pushPeopleGraph();
+      }
+    });
+    this.addCommand({
+      id: "view-people-graph",
+      name: "View people graph",
+      callback: () => {
+        void this.viewPeopleGraph();
       }
     });
     this.addCommand({
@@ -4749,30 +5268,36 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
     if (this.settings.useCustomOAuth && this.settings.clientId) {
       return this.settings.clientId;
     }
-    const { SHARED_CLIENT_ID: SHARED_CLIENT_ID2 } = (init_gmail_api(), __toCommonJS(gmail_api_exports));
-    return SHARED_CLIENT_ID2;
+    return SHARED_CLIENT_ID;
   }
   getEffectiveClientSecret() {
     if (this.settings.useCustomOAuth && this.settings.clientSecret) {
       return this.settings.clientSecret;
     }
-    const { SHARED_CLIENT_SECRET: SHARED_CLIENT_SECRET2 } = (init_gmail_api(), __toCommonJS(gmail_api_exports));
-    return SHARED_CLIENT_SECRET2;
+    return SHARED_CLIENT_SECRET;
   }
   async startOAuthFlow() {
+    if (this.oauthInProgress) {
+      new import_obsidian14.Notice("Google sign-in is already in progress.");
+      return;
+    }
+    this.oauthInProgress = true;
     try {
-      const authUrl = this.gmailApi.getAuthUrl();
-      const codePromise = startOAuthCallbackServer();
-      window.open(authUrl);
-      new import_obsidian13.Notice("Opening browser for authorization...");
+      const state = (0, import_crypto2.randomBytes)(32).toString("hex");
+      const authUrl = this.gmailApi.getAuthUrl(state);
+      const codePromise = startOAuthCallbackServer(state);
+      void import_electron2.shell.openExternal(authUrl);
+      new import_obsidian14.Notice("Opening browser for authorization...");
       const code = await codePromise;
       await this.gmailApi.exchangeCode(code);
-      new import_obsidian13.Notice("Gmail connected successfully!");
+      new import_obsidian14.Notice("Gmail connected successfully!");
       this.startAutoSync();
       await this.syncContacts();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Gmail auth failed: ${msg}`);
+      new import_obsidian14.Notice(`Gmail auth failed: ${msg}`);
+    } finally {
+      this.oauthInProgress = false;
     }
   }
   startAutoSync() {
@@ -4805,10 +5330,10 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
   }
   async syncContacts() {
     if (!this.settings.refreshToken) {
-      new import_obsidian13.Notice("Connect your account first in plugin settings");
+      new import_obsidian14.Notice("Connect your account first in plugin settings");
       return;
     }
-    const notice = new import_obsidian13.Notice("Syncing contacts...", 0);
+    const notice = new import_obsidian14.Notice("Syncing contacts...", 0);
     try {
       const isIncremental = !!(this.contactIndex && this.messageCache);
       const result = await this.gmailApi.buildContactIndex(
@@ -4830,7 +5355,7 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
           await this.saveContactIndex();
           await this.saveMessageCache();
           const count = Object.keys(checkpointIndex.contacts).length;
-          console.log(`[Gmail CRM] Checkpoint: ${count} contacts saved to disk`);
+          console.debug(`[People Data Sync] Checkpoint: ${count} contacts saved to disk`);
         },
         async (events) => {
           if (this.intelligenceReady) await this.intelligence.record(events);
@@ -4858,9 +5383,9 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
       } catch (e) {
         const calMsg = e instanceof Error ? e.message : String(e);
         if (calMsg.includes("401") || calMsg.includes("403")) {
-          new import_obsidian13.Notice("Calendar sync needs re-authentication. Disconnect and reconnect in settings to grant calendar access.");
+          new import_obsidian14.Notice("Calendar sync needs re-authentication. Disconnect and reconnect in settings to grant calendar access.");
         } else {
-          console.warn(`[Gmail CRM] Calendar sync skipped: ${calMsg}`);
+          console.warn(`[People Data Sync] Calendar sync skipped: ${calMsg}`);
         }
       }
       this.settings.lastSyncAt = Date.now();
@@ -4870,16 +5395,17 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
         try {
           const r = await syncContactPhotos(this.settings, this.contactIndex.contacts, (m) => notice.setMessage(m));
           await this.saveContactIndex();
-          console.log(`[Gmail CRM] Photos: ${r.withPhoto} of ${r.checked} contacts have a photo`);
+          console.debug(`[People Data Sync] Photos: ${r.withPhoto} of ${r.checked} contacts have a photo`);
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
           if (msg.includes("401") || msg.includes("403")) {
-            new import_obsidian13.Notice("Contact photos need re-authentication. Disconnect and reconnect in settings to grant contacts access.");
+            new import_obsidian14.Notice("Contact photos need re-authentication. Disconnect and reconnect in settings to grant contacts access.");
           } else {
-            console.warn(`[Gmail CRM] Photo sync skipped: ${msg}`);
+            console.warn(`[People Data Sync] Photo sync skipped: ${msg}`);
           }
         }
       }
+      await this.enrichAllPeople(true);
       notice.setMessage(`Synced ${contactCount} contacts \u2014 updating scores...`);
       if (this.settings.autoUpdateStaleness) {
         await this.updateStaleness();
@@ -4889,32 +5415,34 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
       } else {
         notice.setMessage(`Synced ${contactCount} contacts`);
       }
-      setTimeout(() => notice.hide(), 3e3);
+      await this.linkGranolaMeetings(false);
+      await this.buildPreMeetingBrief(false);
+      window.setTimeout(() => notice.hide(), 3e3);
       if (this.settings.enrichOnSync) {
         await this.enrichAllPeople();
       }
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Sync failed: ${msg}`);
+      new import_obsidian14.Notice(`Sync failed: ${msg}`);
     }
   }
   async fullResync() {
     this.messageCache = null;
     this.contactIndex = null;
-    new import_obsidian13.Notice("Cache cleared \u2014 running full re-sync...");
+    new import_obsidian14.Notice("Cache cleared \u2014 running full re-sync...");
     await this.syncContacts();
   }
   async syncCalendar() {
     if (!this.settings.refreshToken) {
-      new import_obsidian13.Notice("Connect your account first in plugin settings");
+      new import_obsidian14.Notice("Connect your account first in plugin settings");
       return;
     }
     if (!this.contactIndex) {
-      new import_obsidian13.Notice("No contact index found. Run a contact sync first.");
+      new import_obsidian14.Notice("No contact index found. Run a contact sync first.");
       return;
     }
-    const notice = new import_obsidian13.Notice("Syncing calendar meeting data...", 0);
+    const notice = new import_obsidian14.Notice("Syncing calendar meeting data...", 0);
     try {
       await syncCalendarData(
         this.settings,
@@ -4925,47 +5453,49 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
         }
       );
       await this.saveContactIndex();
+      await this.linkGranolaMeetings(false);
+      await this.buildPreMeetingBrief(false);
       const withCal = Object.values(this.contactIndex.contacts).filter((c) => {
         var _a;
         return ((_a = c.calendarMeetings) != null ? _a : 0) > 0;
       }).length;
       notice.setMessage(`Calendar sync complete \u2014 ${withCal} contacts have meeting data`);
-      setTimeout(() => notice.hide(), 3e3);
+      window.setTimeout(() => notice.hide(), 3e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
       if (msg.includes("401") || msg.includes("403")) {
-        new import_obsidian13.Notice("Calendar sync needs re-authentication. Disconnect and reconnect in settings to grant calendar access.");
+        new import_obsidian14.Notice("Calendar sync needs re-authentication. Disconnect and reconnect in settings to grant calendar access.");
       } else {
-        new import_obsidian13.Notice(`Calendar sync failed: ${msg}`);
+        new import_obsidian14.Notice(`Calendar sync failed: ${msg}`);
       }
     }
   }
   async fetchContactPhotos() {
     var _a;
     if (!this.settings.refreshToken) {
-      new import_obsidian13.Notice("Connect your account first in plugin settings");
+      new import_obsidian14.Notice("Connect your account first in plugin settings");
       return;
     }
     if (!this.contactIndex) {
-      new import_obsidian13.Notice("No contact index found. Run a contact sync first.");
+      new import_obsidian14.Notice("No contact index found. Run a contact sync first.");
       return;
     }
-    const notice = new import_obsidian13.Notice("Fetching contact photos...", 0);
+    const notice = new import_obsidian14.Notice("Fetching contact photos...", 0);
     try {
       await ((_a = this.gmailApi) == null ? void 0 : _a.ensureFreshToken());
       const r = await syncContactPhotos(this.settings, this.contactIndex.contacts, (m) => notice.setMessage(m));
       await this.saveContactIndex();
       notice.setMessage(`Photos: ${r.withPhoto} of ${r.checked} contacts have one, ${r.withOrg} have a title or company. Writing to pages...`);
       await this.updateStaleness();
-      setTimeout(() => notice.hide(), 6e3);
+      window.setTimeout(() => notice.hide(), 6e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
       if (msg.includes("401") || msg.includes("403")) {
-        new import_obsidian13.Notice("Contact photos need re-authentication. Disconnect and reconnect in settings to grant contacts access.");
+        new import_obsidian14.Notice("Contact photos need re-authentication. Disconnect and reconnect in settings to grant contacts access.");
       } else {
-        new import_obsidian13.Notice(`Photo sync failed: ${msg}`);
+        new import_obsidian14.Notice(`Photo sync failed: ${msg}`);
       }
     }
   }
@@ -5022,23 +5552,23 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
     (_b = (_a = this.contactIndex).edges) != null ? _b : _a.edges = [];
     const path = this.getIndexPath();
     const content = JSON.stringify(this.contactIndex);
-    await this.app.vault.adapter.write((0, import_obsidian13.normalizePath)(path), content);
+    await this.app.vault.adapter.write((0, import_obsidian14.normalizePath)(path), content);
     for (const leaf of this.app.workspace.getLeavesOfType(PEOPLE_INTELLIGENCE_VIEW)) {
       if (leaf.view instanceof PeopleIntelligenceView) void leaf.view.refresh(false);
     }
   }
   getIndexPath() {
-    return (0, import_obsidian13.normalizePath)(
+    return (0, import_obsidian14.normalizePath)(
       `${this.app.vault.configDir}/plugins/gmail-crm/contact-index.json`
     );
   }
   getCachePath() {
-    return (0, import_obsidian13.normalizePath)(
+    return (0, import_obsidian14.normalizePath)(
       `${this.app.vault.configDir}/plugins/gmail-crm/message-cache.json`
     );
   }
   getMergeQueuePath() {
-    return (0, import_obsidian13.normalizePath)(
+    return (0, import_obsidian14.normalizePath)(
       `${this.app.vault.configDir}/plugins/gmail-crm/merge-queue.json`
     );
   }
@@ -5067,11 +5597,11 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
     if (!this.messageCache) return;
     const path = this.getCachePath();
     const content = JSON.stringify(this.messageCache);
-    await this.app.vault.adapter.write((0, import_obsidian13.normalizePath)(path), content);
+    await this.app.vault.adapter.write((0, import_obsidian14.normalizePath)(path), content);
   }
   async writeContactNotes() {
     if (!this.contactIndex) return;
-    const folder = (0, import_obsidian13.normalizePath)(this.settings.contactNotesFolder);
+    const folder = (0, import_obsidian14.normalizePath)(this.settings.contactNotesFolder);
     if (!this.app.vault.getAbstractFileByPath(folder)) {
       try {
         await this.app.vault.createFolder(folder);
@@ -5080,9 +5610,9 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
     }
     const existingPages = /* @__PURE__ */ new Map();
     const folderObj = this.app.vault.getAbstractFileByPath(folder);
-    if (folderObj instanceof import_obsidian13.TFolder) {
+    if (folderObj instanceof import_obsidian14.TFolder) {
       for (const child of folderObj.children) {
-        if (child instanceof import_obsidian13.TFile && child.extension === "md") {
+        if (child instanceof import_obsidian14.TFile && child.extension === "md") {
           const pageName = child.basename.replace(/^p-\s*/, "").toLowerCase();
           existingPages.set(pageName, child);
         }
@@ -5090,40 +5620,14 @@ var GmailCrmPlugin = class extends import_obsidian13.Plugin {
     }
     for (const contact of Object.values(this.contactIndex.contacts)) {
       const safeName = contact.name.replace(/[\\/:*?"<>|]/g, "_");
-      const notePath = (0, import_obsidian13.normalizePath)(`${folder}/p- ${safeName}.md`);
+      const notePath = (0, import_obsidian14.normalizePath)(`${folder}/p- ${safeName}.md`);
       const existingFile = existingPages.get(contact.name.toLowerCase());
-      const frontmatter = [
-        "---",
-        `email: "${contact.email}"`,
-        `last_contact: ${contact.lastContact.split("T")[0]}`,
-        `first_contact: ${contact.firstContact.split("T")[0]}`,
-        `total_exchanges: ${contact.totalExchanges}`,
-        `sent: ${contact.sentCount}`,
-        `received: ${contact.receivedCount}`,
-        "---"
-      ].join("\n");
-      const body = [
-        `# ${contact.name}`,
-        "",
-        "## Overview",
-        `- **Email:** ${contact.email}`,
-        `- **Last contact:** ${contact.lastContact.split("T")[0]}`,
-        `- **Total exchanges:** ${contact.totalExchanges} (${contact.sentCount} sent, ${contact.receivedCount} received)`,
-        "",
-        "## Recent Subjects",
-        ...contact.subjects.map((s) => `- ${s}`),
-        "",
-        "## Notes",
-        ""
-      ].join("\n");
-      const content = `${frontmatter}
-
-${body}`;
+      const content = contactNoteContent(contact);
       if (existingFile) {
         continue;
       }
       const noteFile = this.app.vault.getAbstractFileByPath(notePath);
-      if (noteFile instanceof import_obsidian13.TFile) {
+      if (noteFile instanceof import_obsidian14.TFile) {
         continue;
       }
       try {
@@ -5141,20 +5645,20 @@ ${body}`;
   }
   async openContactNote(contact) {
     const safeName = contact.name.replace(/[\\/:*?"<>|]/g, "_");
-    const notePath = (0, import_obsidian13.normalizePath)(
+    const notePath = (0, import_obsidian14.normalizePath)(
       `${this.settings.contactNotesFolder}/${safeName}.md`
     );
     const file = this.app.vault.getAbstractFileByPath(notePath);
-    if (file instanceof import_obsidian13.TFile) {
+    if (file instanceof import_obsidian14.TFile) {
       await this.app.workspace.getLeaf().openFile(file);
     } else {
-      new import_obsidian13.Notice(`No note found for ${contact.name}. Run sync first.`);
+      new import_obsidian14.Notice(`No note found for ${contact.name}. Run sync first.`);
     }
   }
   async enrichAllPeople(skipAi = false) {
-    var _a;
+    var _a, _b, _c;
     const engine = new RelationshipEngine(this.app.vault, this.settings.peopleFolder);
-    const notice = new import_obsidian13.Notice("Loading people pages...", 0);
+    const notice = new import_obsidian14.Notice("Loading people pages...", 0);
     try {
       const pages = await engine.loadPeoplePages();
       const count = Object.keys(pages).length;
@@ -5162,11 +5666,19 @@ ${body}`;
       const graph = engine.buildGraph(pages, this.contactIndex);
       const connected = Object.values(graph).filter((edges) => edges.length > 0).length;
       notice.setMessage(`Graph: ${connected}/${count} connected. Enriching...`);
+      if (skipAi && this.contactIndex) {
+        for (const [name, page] of Object.entries(pages)) {
+          const contact = this.getContactForPage(page);
+          if (contact) contact.connections = (_b = (_a = graph[name]) == null ? void 0 : _a.length) != null ? _b : 0;
+        }
+        this.contactIndex.edges = this.buildContactEdges(pages, graph);
+        await this.saveContactIndex();
+      }
       let harper = null;
       if (!skipAi) {
         if (!this.settings.anthropicApiKey) {
           notice.hide();
-          new import_obsidian13.Notice("Set your API key in plugin settings first.");
+          new import_obsidian14.Notice("Set your API key in plugin settings first.");
           return;
         }
         harper = new HarperSkill(
@@ -5179,9 +5691,9 @@ ${body}`;
       for (const [name, page] of Object.entries(pages)) {
         done++;
         notice.setMessage(`Enriching ${done}/${count}: ${name}...`);
-        const relationships = (_a = graph[name]) != null ? _a : [];
+        const relationships = (_c = graph[name]) != null ? _c : [];
         const file = this.app.vault.getAbstractFileByPath(page.path);
-        if (!(file instanceof import_obsidian13.TFile)) continue;
+        if (!(file instanceof import_obsidian14.TFile)) continue;
         if (harper) {
           try {
             const rewritten = await harper.rewritePersonPage(name, page, relationships, pages);
@@ -5189,50 +5701,50 @@ ${body}`;
           } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             console.error(`Harper skill failed for ${name}: ${msg}`);
-            new import_obsidian13.Notice(`Failed on ${name}: ${msg}`);
+            new import_obsidian14.Notice(`Failed on ${name}: ${msg}`);
           }
         } else {
           const relLines = relationships.map(
             (r) => `- [[p- ${r.target}]] \u2014 ${r.type.replace(/_/g, " ")}: ${r.context}`
           );
           const relSection = relLines.length > 0 ? relLines.join("\n") : "- No mapped relationships yet.";
-          let content = await this.app.vault.read(file);
-          content = content.replace(
+          const currentContent = await this.app.vault.read(file);
+          const content = currentContent.replace(
             /\n## Relationships\n[\s\S]*?(?=\n## |\s*$)/,
             ""
           );
-          content = content.trimEnd() + `
+          const updated = content.trimEnd() + `
 
 ## Relationships
 ${relSection}
 `;
-          await this.app.vault.modify(file, content);
+          if (updated !== currentContent) await this.app.vault.modify(file, updated);
         }
       }
       notice.setMessage(`Enriched ${count} people pages!`);
-      setTimeout(() => notice.hide(), 3e3);
+      window.setTimeout(() => notice.hide(), 3e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Enrichment failed: ${msg}`);
+      new import_obsidian14.Notice(`Enrichment failed: ${msg}`);
     }
   }
   async enrichSinglePerson(name) {
     var _a;
     const engine = new RelationshipEngine(this.app.vault, this.settings.peopleFolder);
-    const notice = new import_obsidian13.Notice(`Enriching ${name}...`, 0);
+    const notice = new import_obsidian14.Notice(`Enriching ${name}...`, 0);
     try {
       const pages = await engine.loadPeoplePages();
       if (!pages[name]) {
         notice.hide();
-        new import_obsidian13.Notice(`Person "${name}" not found in people pages.`);
+        new import_obsidian14.Notice(`Person "${name}" not found in people pages.`);
         return;
       }
       const graph = engine.buildGraph(pages, this.contactIndex);
       const relationships = (_a = graph[name]) != null ? _a : [];
       if (!this.settings.anthropicApiKey) {
         notice.hide();
-        new import_obsidian13.Notice("Set your API key in plugin settings first.");
+        new import_obsidian14.Notice("Set your API key in plugin settings first.");
         return;
       }
       const harper = new HarperSkill(
@@ -5242,15 +5754,15 @@ ${relSection}
       );
       const rewritten = await harper.rewritePersonPage(name, pages[name], relationships, pages);
       const file = this.app.vault.getAbstractFileByPath(pages[name].path);
-      if (file instanceof import_obsidian13.TFile) {
+      if (file instanceof import_obsidian14.TFile) {
         await this.app.vault.modify(file, rewritten);
       }
       notice.setMessage(`Enriched ${name}!`);
-      setTimeout(() => notice.hide(), 3e3);
+      window.setTimeout(() => notice.hide(), 3e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Enrichment failed: ${msg}`);
+      new import_obsidian14.Notice(`Enrichment failed: ${msg}`);
     }
   }
   /** Load people pages, build the graph, and score every page without writing anything. */
@@ -5271,7 +5783,7 @@ ${relSection}
     const { push = true } = options;
     const engine = new RelationshipEngine(this.app.vault, this.settings.peopleFolder);
     const fm = new FrontmatterManager(this.app.vault, this.settings.companiesFolder);
-    const notice = new import_obsidian13.Notice("Computing staleness scores...", 0);
+    const notice = new import_obsidian14.Notice("Computing staleness scores...", 0);
     try {
       const pages = await engine.loadPeoplePages();
       const count = Object.keys(pages).length;
@@ -5290,7 +5802,7 @@ ${relSection}
           staleCount++;
         }
         const file = this.app.vault.getAbstractFileByPath(page.path);
-        if (file instanceof import_obsidian13.TFile) {
+        if (file instanceof import_obsidian14.TFile) {
           const updated = await fm.updateFrontmatter(
             file,
             page,
@@ -5337,24 +5849,24 @@ ${relSection}
           notice.setMessage(`Scored ${count} contacts \u2014 pushed ${pushed} to endpoint`);
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
-          console.error("[Gmail CRM] score push failed", e);
-          new import_obsidian13.Notice(`Score push failed: ${msg}`);
+          console.error("[People Data Sync] score push failed", e);
+          new import_obsidian14.Notice(`Score push failed: ${msg}`);
         }
       }
-      setTimeout(() => notice.hide(), 4e3);
+      window.setTimeout(() => notice.hide(), 4e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Staleness update failed: ${msg}`);
+      new import_obsidian14.Notice(`Staleness update failed: ${msg}`);
     }
   }
   async pushScoresToEndpoint() {
     var _a;
     if (!this.settings.scorePushUrl || !this.settings.scorePushEmail || !this.settings.scorePushApiKey) {
-      new import_obsidian13.Notice("Set the score push endpoint URL, email, and API key in settings first");
+      new import_obsidian14.Notice("Set the score push endpoint URL, email, and API key in settings first");
       return;
     }
-    const notice = new import_obsidian13.Notice("Pushing scores...", 0);
+    const notice = new import_obsidian14.Notice("Pushing scores...", 0);
     try {
       const scoredPages = (_a = this.lastScoredPages) != null ? _a : await this.computeScoredPages();
       const pushed = await pushScores(
@@ -5366,24 +5878,36 @@ ${relSection}
         scoredPages
       );
       notice.setMessage(`Pushed ${pushed} contacts`);
-      setTimeout(() => notice.hide(), 4e3);
+      window.setTimeout(() => notice.hide(), 4e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Score push failed: ${msg}`);
+      new import_obsidian14.Notice(`Score push failed: ${msg}`);
     }
+  }
+  async viewPeopleGraph() {
+    var _a;
+    const url = graphViewUrl(this.settings.graphPushUrl);
+    if (!url) {
+      new import_obsidian14.Notice("Enter a valid HTTP or HTTPS graph URL in plugin settings.");
+      return;
+    }
+    const workspace = this.app.workspace;
+    const leaf = (_a = workspace.getLeavesOfType(PEOPLE_GRAPH_VIEW)[0]) != null ? _a : workspace.getLeaf("tab");
+    await leaf.setViewState({ type: PEOPLE_GRAPH_VIEW, active: true });
+    await workspace.revealLeaf(leaf);
   }
   async pushPeopleGraph() {
     var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     if (!this.settings.graphPushUrl || !this.settings.graphPushToken) {
-      new import_obsidian13.Notice("Set the graph URL and push token in settings first (mint the token on the graph page)");
+      new import_obsidian14.Notice("Set the graph URL and push token in settings first (mint the token on the graph page)");
       return;
     }
     if (!this.settings.graphPushSalt) {
       this.settings.graphPushSalt = generateGraphSalt();
       await this.saveSettings();
     }
-    const notice = new import_obsidian13.Notice("Pushing people graph...", 0);
+    const notice = new import_obsidian14.Notice("Pushing people graph...", 0);
     try {
       const engine = new RelationshipEngine(this.app.vault, this.settings.peopleFolder);
       const pages = await engine.loadPeoplePages();
@@ -5399,6 +5923,7 @@ ${relSection}
           role: (_g = (_e = this.getContactByEmail(email)) == null ? void 0 : _e.role) != null ? _g : (_f = this.getContactByEmail(email)) == null ? void 0 : _f.orgTitle,
           photoUrl: (_h = this.getContactByEmail(email)) == null ? void 0 : _h.photoUrl,
           lastContact: (_j = (_i = page.gmailStats) == null ? void 0 : _i.lastContact) != null ? _j : null,
+          measuredContact: page.gmailStats ? { version: 1, sent: page.gmailStats.sentCount, received: page.gmailStats.receivedCount, lastEmail: page.gmailStats.lastContact || null, meetings: 0, lastMeeting: null } : null,
           staleness: computeStaleness(page, (_k = graph[name]) != null ? _k : [])
         });
       }
@@ -5409,27 +5934,28 @@ ${relSection}
         const candidatePages = [];
         for (const page of Object.values(pages)) {
           const file = this.app.vault.getAbstractFileByPath(page.path);
-          if (!(file instanceof import_obsidian13.TFile) || !Number.isFinite(file.stat.mtime)) continue;
+          if (!(file instanceof import_obsidian14.TFile) || !Number.isFinite(file.stat.mtime)) continue;
           candidatePages.push({ ...page, modifiedAt: new Date(file.stat.mtime).toISOString() });
         }
         themeCandidates = await buildLocalThemeCandidates(candidatePages, workspace.state.events);
       } catch (e) {
         themeCandidates = [];
       }
-      const payload = await buildGraphPayload(contacts, edges, this.settings.graphPushSalt, themeCandidates);
+      const matching = await fetchMatchingWorkspaces({ url: this.settings.graphPushUrl, token: this.settings.graphPushToken });
+      const payload = await buildGraphPayload(contacts, edges, this.settings.graphPushSalt, themeCandidates, matching);
       const pushed = await pushGraphToWeb(
         { url: this.settings.graphPushUrl, token: this.settings.graphPushToken },
         payload
       );
       const pruned = contacts.length - pushed.nodes;
       notice.setMessage(
-        pruned > 0 ? `Pushed your ${pushed.nodes} most-connected people (${pruned} without ties left out), ${pushed.edges} connections, ${payload.themes.length} themes \u2014 open ${this.settings.graphPushUrl} to view` : `Pushed ${pushed.nodes} people, ${pushed.edges} connections, ${payload.themes.length} themes \u2014 open ${this.settings.graphPushUrl} to view`
+        pruned > 0 ? `Pushed your ${pushed.nodes} most-connected people (${pruned} excluded by publication size limits), ${pushed.edges} connections, ${payload.themes.length} themes \u2014 open ${this.settings.graphPushUrl} to view` : `Pushed ${pushed.nodes} people, ${pushed.edges} connections, ${payload.themes.length} themes \u2014 open ${this.settings.graphPushUrl} to view`
       );
-      setTimeout(() => notice.hide(), 6e3);
+      window.setTimeout(() => notice.hide(), 6e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`People graph push failed: ${msg}`);
+      new import_obsidian14.Notice(`People graph push failed: ${msg}`);
     }
   }
   /**
@@ -5443,16 +5969,16 @@ ${relSection}
     var _a;
     this.lastScoredPages = null;
     if (!this.contactIndex) {
-      new import_obsidian13.Notice("No contact index yet \u2014 run a sync first.");
+      new import_obsidian14.Notice("No contact index yet \u2014 run a sync first.");
       return;
     }
     if (this.settings.lastScoredAt === 0) {
-      new import_obsidian13.Notice("First scoring run \u2014 doing a full rebuild, then incremental from here.");
+      new import_obsidian14.Notice("First scoring run \u2014 doing a full rebuild, then incremental from here.");
       await this.rescoreAllContacts();
       return;
     }
     const fm = new FrontmatterManager(this.app.vault, this.settings.companiesFolder);
-    const notice = new import_obsidian13.Notice("Computing staleness scores...", 0);
+    const notice = new import_obsidian14.Notice("Computing staleness scores...", 0);
     try {
       const filesByName = this.buildPeoplePageMap();
       const contacts = Object.values(this.contactIndex.contacts);
@@ -5502,11 +6028,11 @@ ${relSection}
       notice.setMessage(
         `Scored ${count.toLocaleString()} contacts \u2014 ${rewritten.toLocaleString()} pages updated`
       );
-      setTimeout(() => notice.hide(), 4e3);
+      window.setTimeout(() => notice.hide(), 4e3);
     } catch (e) {
       notice.hide();
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Staleness update failed: ${msg}`);
+      new import_obsidian14.Notice(`Staleness update failed: ${msg}`);
     }
   }
   /**
@@ -5517,11 +6043,11 @@ ${relSection}
   buildPeoplePageMap() {
     const files = /* @__PURE__ */ new Map();
     const folder = this.app.vault.getAbstractFileByPath(
-      (0, import_obsidian13.normalizePath)(this.settings.peopleFolder)
+      (0, import_obsidian14.normalizePath)(this.settings.peopleFolder)
     );
-    if (!(folder instanceof import_obsidian13.TFolder)) return files;
+    if (!(folder instanceof import_obsidian14.TFolder)) return files;
     for (const child of folder.children) {
-      if (!(child instanceof import_obsidian13.TFile) || child.extension !== "md") continue;
+      if (!(child instanceof import_obsidian14.TFile) || child.extension !== "md") continue;
       if (child.basename === "_Quadrants" || child.basename === "Quadrants") continue;
       const name = child.basename.replace(/^p-\s*/, "").toLowerCase();
       if (!files.has(name)) files.set(name, child);
@@ -5665,6 +6191,176 @@ ${relSection}
       return `${a.sourceName}:${a.targetName}`.localeCompare(`${b.sourceName}:${b.targetName}`);
     });
   }
+  /**
+   * Links Granola meeting notes and people: attendees from the matching Calendar meeting (same
+   * start and title), else the note's attendee_emails. Creates people pages for attendees who
+   * have none (when contact notes are on), rewrites the plugin-managed `## Granola meetings`
+   * section of people pages, and sets each Granola note's `people:` frontmatter list. That key is
+   * the only thing written into Granola notes, and a note is written only when it changes.
+   */
+  async linkGranolaMeetings(announce) {
+    var _a, _b, _c, _d, _e;
+    if (!this.contactIndex) {
+      if (announce) new import_obsidian14.Notice("No contact index found. Run a contact sync first.");
+      return;
+    }
+    try {
+      const { notes, links, identity, owner } = this.granolaContext(this.contactIndex.contacts, this.contactIndex.userEmail);
+      const engine = new RelationshipEngine(this.app.vault, this.settings.peopleFolder);
+      const pagesByEmail = (pages2) => {
+        const map = /* @__PURE__ */ new Map();
+        for (const page of Object.values(pages2)) {
+          const email2 = this.getEmailForPage(page);
+          if (email2 && !map.has(email2)) map.set(email2, page);
+        }
+        return map;
+      };
+      let pages = await engine.loadPeoplePages();
+      let pageByEmail = pagesByEmail(pages);
+      let created = 0;
+      if (this.settings.createContactNotes) {
+        const folder = (0, import_obsidian14.normalizePath)(this.settings.contactNotesFolder);
+        const existing = new Set(this.app.vault.getFiles().map((f) => f.path));
+        const plans = pagesToCreate(links.attendees, identity, new Set(pageByEmail.keys()), existing, folder);
+        if (plans.length && !this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
+        for (const plan of plans) {
+          try {
+            await this.app.vault.create((0, import_obsidian14.normalizePath)(plan.path), plan.content);
+            created++;
+          } catch (e) {
+          }
+        }
+        if (created) {
+          pages = await engine.loadPeoplePages();
+          pageByEmail = pagesByEmail(pages);
+        }
+      }
+      let written = 0;
+      for (const page of Object.values(pages)) {
+        const email2 = this.getEmailForPage(page);
+        const lines = (_b = (_a = email2 ? links.meetings.get(email2) : void 0) == null ? void 0 : _a.map((m) => m.line)) != null ? _b : [];
+        const file = this.app.vault.getAbstractFileByPath(page.path);
+        if (!(file instanceof import_obsidian14.TFile)) continue;
+        const current = await this.app.vault.read(file);
+        const next = granolaSection(current, lines);
+        if (next === current) continue;
+        await this.app.vault.modify(file, next);
+        written++;
+      }
+      let notesWritten = 0;
+      for (const note of notes) {
+        const names = /* @__PURE__ */ new Set(), emails = /* @__PURE__ */ new Set();
+        for (const a of (_c = links.attendees.get(note.path)) != null ? _c : []) {
+          const primary = (_e = (_d = identity.get(a.email)) == null ? void 0 : _d.contact.email.toLowerCase()) != null ? _e : a.email;
+          if (owner.has(primary)) continue;
+          const page = pageByEmail.get(primary);
+          if (page) names.add(page.path.split("/").pop().replace(/\.md$/, ""));
+          else emails.add(a.email);
+        }
+        const file = this.app.vault.getAbstractFileByPath(note.path);
+        if (!(file instanceof import_obsidian14.TFile)) continue;
+        const current = await this.app.vault.read(file);
+        const next = withPeopleFrontmatter(current, [...names], [...emails]);
+        if (next === current) continue;
+        await this.app.vault.modify(file, next);
+        notesWritten++;
+      }
+      if (this.intelligenceReady) await this.intelligence.replaceGranola(links.events);
+      const { calendar, email, unlinked } = links.stats;
+      console.debug(`[People Data Sync] Granola: ${notes.length} notes, ${calendar} via calendar, ${email} via attendee emails, ${unlinked} unlinked; ${created} people pages created, ${written} people pages and ${notesWritten} Granola notes updated`);
+      if (announce) new import_obsidian14.Notice(`Granola meetings: ${calendar + email} of ${notes.length} notes linked; ${created} people pages created; ${written} people pages and ${notesWritten} notes updated`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.warn(`[People Data Sync] Granola linking skipped: ${msg}`);
+      if (announce) new import_obsidian14.Notice(`Granola linking failed: ${msg}`);
+    }
+  }
+  /** Granola notes joined to people, with the identity map and owner addresses used for it. */
+  granolaContext(contacts, userEmail) {
+    const notes = this.app.vault.getMarkdownFiles().flatMap((file) => {
+      var _a;
+      const note = granolaNote(file.path, (_a = this.app.metadataCache.getFileCache(file)) == null ? void 0 : _a.frontmatter);
+      return note ? [note] : [];
+    });
+    const identity = identityMap(Object.values(contacts).map((contact) => ({ contact, notes: [], events: [] })));
+    const owner = ownerEmails(contacts, [userEmail, this.settings.scorePushEmail], this.settings.vaultOwnerName);
+    const links = linkGranolaMeetings(notes, this.intelligenceReady ? this.intelligence.state.events : [], identity, owner);
+    return { notes, links, identity, owner };
+  }
+  /**
+   * Rebuilds the pre-meeting brief note: the next days' meetings from the calendar invite, each
+   * with the open next steps from the last related Granola meeting (same calendar title, else the
+   * same attendees), then each attendee's people page, last contact and nudge. The brief note is
+   * the only file written.
+   */
+  async buildPreMeetingBrief(open) {
+    var _a, _b, _c, _d, _e;
+    if (!this.contactIndex || !this.settings.refreshToken) {
+      if (open) new import_obsidian14.Notice("Connect your account and run a contact sync first.");
+      return;
+    }
+    try {
+      await ((_a = this.gmailApi) == null ? void 0 : _a.ensureFreshToken());
+      const { notes, links, identity, owner } = this.granolaContext(this.contactIndex.contacts, this.contactIndex.userEmail);
+      const meetings = upcomingMeetings(await fetchUpcomingInvites(this.settings, BRIEF_DAYS), owner);
+      const pages = await new RelationshipEngine(this.app.vault, this.settings.peopleFolder).loadPeoplePages();
+      const pageByEmail = /* @__PURE__ */ new Map();
+      for (const page of Object.values(pages)) {
+        const email = this.getEmailForPage(page);
+        if (email && !pageByEmail.has(email)) pageByEmail.set(email, page);
+      }
+      const read = async (path2) => {
+        const file = this.app.vault.getAbstractFileByPath(path2);
+        return file instanceof import_obsidian14.TFile ? this.app.vault.cachedRead(file) : null;
+      };
+      const primaryOf = (email) => {
+        var _a2, _b2;
+        return (_b2 = (_a2 = identity.get(email)) == null ? void 0 : _a2.contact.email.toLowerCase()) != null ? _b2 : email;
+      };
+      const people = /* @__PURE__ */ new Map();
+      for (const email of new Set(meetings.flatMap((m) => m.attendees))) {
+        const person = identity.get(email);
+        const page = pageByEmail.get(primaryOf(email));
+        if (!page) continue;
+        const pageFile = this.app.vault.getAbstractFileByPath(page.path);
+        const nudge = pageFile instanceof import_obsidian14.TFile ? (_c = (_b = this.app.metadataCache.getFileCache(pageFile)) == null ? void 0 : _b.frontmatter) == null ? void 0 : _c.nudge : void 0;
+        people.set(email, {
+          name: page.name,
+          page: page.path.replace(/\.md$/, ""),
+          lastContact: (_d = person == null ? void 0 : person.contact.lastContact) != null ? _d : null,
+          nudge: typeof nudge === "string" && nudge.trim() ? nudge.trim() : null
+        });
+      }
+      const linked = /* @__PURE__ */ new Map();
+      for (const [primary, list] of links.meetings) for (const m of list) linked.set(m.path, [...(_e = linked.get(m.path)) != null ? _e : [], primary]);
+      const candidates = notes.flatMap((n) => {
+        var _a2, _b2;
+        const date = (_a2 = n.calendarStart) != null ? _a2 : n.created;
+        return date ? [{ path: n.path, title: n.title, date, calendarTitle: n.calendarTitle, attendees: (_b2 = linked.get(n.path)) != null ? _b2 : [] }] : [];
+      });
+      const entries = [];
+      for (const meeting of meetings) {
+        const found = await relatedNextSteps({ ...meeting, attendees: meeting.attendees.map(primaryOf) }, candidates, read, this.settings.vaultOwnerName);
+        entries.push({ meeting, steps: found ? { title: found.note.title, date: found.note.date.slice(0, 10), path: found.note.path.replace(/\.md$/, ""), steps: found.steps } : null });
+      }
+      const path = (0, import_obsidian14.normalizePath)(this.settings.briefPath || "Pre-meeting brief.md");
+      const content = renderBrief(entries, people, /* @__PURE__ */ new Date());
+      const existing = this.app.vault.getAbstractFileByPath(path);
+      if (existing instanceof import_obsidian14.TFile) {
+        await this.app.vault.modify(existing, content);
+      } else {
+        const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+        if (folder && !this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
+        await this.app.vault.create(path, content);
+      }
+      console.debug(`[People Data Sync] Brief: ${meetings.length} meetings, ${people.size} attendees with people pages`);
+      if (open) await this.app.workspace.openLinkText(path, "", true);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.warn(`[People Data Sync] Pre-meeting brief skipped: ${msg}`);
+      if (open) new import_obsidian14.Notice(`Pre-meeting brief failed: ${msg}`);
+    }
+  }
   getContactForPage(page) {
     const email = this.getEmailForPage(page);
     if (!email) return null;
@@ -5791,27 +6487,27 @@ ${relSection}
       `Queue: \`${this.getMergeQueuePath()}\``,
       ""
     ];
-    const folder = (0, import_obsidian13.normalizePath)(this.settings.peopleFolder);
+    const folder = (0, import_obsidian14.normalizePath)(this.settings.peopleFolder);
     if (!this.app.vault.getAbstractFileByPath(folder)) {
       try {
         await this.app.vault.createFolder(folder);
       } catch (e) {
       }
     }
-    const path = (0, import_obsidian13.normalizePath)(`${folder}/_Merge Queue.md`);
+    const path = (0, import_obsidian14.normalizePath)(`${folder}/_Merge Queue.md`);
     const content = lines.join("\n");
     const file = this.app.vault.getAbstractFileByPath(path);
-    if (file instanceof import_obsidian13.TFile) {
+    if (file instanceof import_obsidian14.TFile) {
       await this.app.vault.modify(file, content);
       await this.app.workspace.getLeaf().openFile(file);
     } else {
       await this.app.vault.create(path, content);
       const created = this.app.vault.getAbstractFileByPath(path);
-      if (created instanceof import_obsidian13.TFile) {
+      if (created instanceof import_obsidian14.TFile) {
         await this.app.workspace.getLeaf().openFile(created);
       }
     }
-    new import_obsidian13.Notice(`Merge queue: ${pending.length} pending, ${applied.length} applied, ${dismissed.length} dismissed`);
+    new import_obsidian14.Notice(`Merge queue: ${pending.length} pending, ${applied.length} applied, ${dismissed.length} dismissed`);
   }
   renderMergeCandidates(candidates) {
     var _a, _b;
@@ -5862,14 +6558,14 @@ ${relSection}
   async createBase() {
     try {
       const basePath = await createBaseView(this.app.vault, this.settings.peopleFolder);
-      new import_obsidian13.Notice(`CRM Base created at ${basePath}`);
+      new import_obsidian14.Notice(`CRM Base created at ${basePath}`);
       const file = this.app.vault.getAbstractFileByPath(basePath);
-      if (file instanceof import_obsidian13.TFile) {
+      if (file instanceof import_obsidian14.TFile) {
         await this.app.workspace.getLeaf().openFile(file);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Failed to create Base: ${msg}`);
+      new import_obsidian14.Notice(`Failed to create Base: ${msg}`);
     }
   }
   async refreshBaseView() {
@@ -5880,22 +6576,22 @@ ${relSection}
   }
   async refreshQuadrantView() {
     try {
-      await writeQuadrantView(this.app.vault, this.settings.peopleFolder);
+      await writeQuadrantView(this.app.vault, this.settings.peopleFolder, this.app.fileManager);
     } catch (e) {
-      console.warn("[Gmail CRM] Quadrant view write failed", e);
+      console.warn("[People Data Sync] Quadrant view write failed", e);
     }
   }
   async createQuadrantView() {
     try {
-      const path = await writeQuadrantView(this.app.vault, this.settings.peopleFolder);
-      new import_obsidian13.Notice(`Quadrant view written to ${path}`);
+      const path = await writeQuadrantView(this.app.vault, this.settings.peopleFolder, this.app.fileManager);
+      new import_obsidian14.Notice(`Quadrant view written to ${path}`);
       const file = this.app.vault.getAbstractFileByPath(path);
-      if (file instanceof import_obsidian13.TFile) {
+      if (file instanceof import_obsidian14.TFile) {
         await this.app.workspace.getLeaf().openFile(file);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      new import_obsidian13.Notice(`Failed to write quadrant view: ${msg}`);
+      new import_obsidian14.Notice(`Failed to write quadrant view: ${msg}`);
     }
   }
 };

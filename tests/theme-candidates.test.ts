@@ -7,7 +7,7 @@ import type { ContactEdge, PersonPage } from "../src/types";
 import GmailCrmPlugin from "../src/main";
 import { RelationshipEngine } from "../src/relationships";
 import { TFile } from "obsidian";
-import { normalizePushedGraph } from "../apps/people-graph/src/relevance-routes";
+import { normalizePushedGraph } from "../services/apps/people-graph/src/relevance-routes";
 
 const NOW = Date.parse("2026-09-14T12:00:00Z");
 
@@ -179,7 +179,8 @@ test("pushPeopleGraph resolves the vault TFile modification time for note candid
 	plugin.contactIndex = null;
 	plugin.loadIntelligenceWorkspace = async () => ({ state: { events: [] } });
 	RelationshipEngine.prototype.loadPeoplePages = async () => ({ Ada: source });
-	(globalThis as any).requestHandler = (options: { body: string }) => {
+	(globalThis as any).requestHandler = (options: { body: string; url:string }) => {
+        if(options.url.endsWith("/api/matching-workspaces"))return {status:200,json:{workspaces:[]}};
 		body = options.body;
 		return { status: 200, text: "" };
 	};
@@ -245,4 +246,36 @@ test("graph payload maps local candidates to opaque node ids without raw emails 
 	assert.ok(payload.themeSignals.every((item) => item.personId === payload.nodes[0].id));
 	assert.ok(!serialized.includes("@"));
 	assert.ok(!serialized.includes("PRIVATE NOTE BODY"));
+});
+
+test('vault push includes 4900 unconnected contacts and reports actual publication coverage',async()=>{
+ const people=Array.from({length:4900},(_,i)=>({...contacts[0],name:'Person '+i,email:`p${i}@example.com`,photoUrl:'https://lh3.googleusercontent.com/photo'}));
+ const payload=await buildGraphPayload(people,[],'local-salt');
+ assert.equal(payload.nodes.length,4900);assert.equal(payload.nodes[0].photoUrl,'https://lh3.googleusercontent.com/photo');
+ assert.deepEqual(payload.coverage,{totalContacts:4900,publishedContacts:4900,excludedContacts:0});
+ assert.equal(JSON.stringify(payload).includes('p0@example.com'),false);
+});
+
+test('vault snapshots carry workspace-specific tokens without emails or matching keys',async()=>{
+ const {workspaceIdentity}=await import('../src/graph-push');
+ const {identityToken}=await import('../services/apps/people-graph/src/workspace-identity');
+ const workspaces=[{id:'workspace-a',key:'private-key-a'},{id:'workspace-b',key:'private-key-b'}];
+ const a=await buildGraphPayload(contacts,[],'salt-a',[],workspaces),b=await buildGraphPayload(contacts,[],'salt-b',[],workspaces);
+ assert.notEqual(a.nodes[0].id,b.nodes[0].id);
+ assert.deepEqual(a.nodes[0].workspaceIdentities,b.nodes[0].workspaceIdentities);
+ assert.equal(a.nodes[0].workspaceIdentities!['workspace-a'],await identityToken('private-key-a',contacts[0].email));
+ assert.equal(await workspaceIdentity('private-key-a',contacts[0].email),await identityToken('private-key-a',contacts[0].email));
+ const serialized=JSON.stringify(a);assert.ok(!serialized.includes(contacts[0].email));assert.ok(!serialized.includes('private-key-a'));
+});
+
+test('graph exports measured contact separately from private adjusted scores',async()=>{
+ const {measuredContact}=await import('../shared/measured-contact');
+ const raw={version:1 as const,sent:12,received:8,lastEmail:'2026-01-01T00:00:00Z',meetings:0,lastMeeting:null};
+ assert.equal(measuredContact({...raw,sent:-1}),null);
+ assert.equal(measuredContact({...raw,lastEmail:'2099-01-01'}),null);
+ assert.equal(measuredContact({combined:99,lastContact:'2026-01-01'}),null);
+ const payload=await buildGraphPayload([{...contacts[0],measuredContact:raw}],[],'test');
+ assert.equal(payload.nodes[0].measuredContact?.sent,12);
+ assert.equal(payload.nodes[0].measuredContact?.received,8);
+ assert.ok(!('score' in payload.nodes[0].measuredContact!));
 });

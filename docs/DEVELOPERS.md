@@ -44,8 +44,12 @@ A privacy-first CRM that pulls Gmail metadata into your Obsidian vault. No email
 3. Fill in the app name (e.g., "Gmail CRM") and your email
 4. Under **Scopes**, click **Add or remove scopes** and add:
    ```
-   https://www.googleapis.com/auth/gmail.metadata
+   https://www.googleapis.com/auth/gmail.readonly
+   https://www.googleapis.com/auth/calendar.events.readonly
+   https://www.googleapis.com/auth/contacts.readonly
+   https://www.googleapis.com/auth/contacts.other.readonly
    ```
+   The two `contacts` scopes are only used when **Fetch contact photos** is on. They read profile photos and job titles from Google Contacts (saved contacts and "other contacts", the people you have emailed). Enable the **People API** under APIs & Services > Library as well, alongside Gmail and Calendar.
 5. Under **Test users**, add your Gmail address
 6. Save
 
@@ -113,47 +117,43 @@ Each person page gets rewritten with:
 
 ## PeopleGraph CLI
 
-PeopleGraph is the agent-facing CLI for querying the Gmail CRM contact cache without scraping Obsidian markdown.
+PeopleGraph is the agent-facing CLI for hosted People graph reads, private context, and local Gmail CRM contact caches. See [agent onboarding](people-agent-onboarding.md) for credentials and supported platforms.
 
-Install from the Homebrew tap:
+From this checkout, install the pinned release and explicitly choose a skill destination:
 
 ```bash
-brew tap kayacancode/tap
-brew install peoplegraph
+bash scripts/install-peoplegraph.sh --skill codex
+~/.local/bin/peoplegraph version
 ```
 
 Example commands:
 
 ```bash
-peoplegraph who-knows --company betaworks
-peoplegraph find-person "Harper Reed"
-peoplegraph score harper@2389.ai
-peoplegraph contact-card harper@2389.ai
-peoplegraph suggest-duplicates --limit 10
+peoplegraph --local who-knows --company acme
+peoplegraph --local find-person "Jane Doe"
+peoplegraph --local score jane@example.com
+peoplegraph --local contact-card jane@example.com
+peoplegraph --local suggest-duplicates --limit 10
 ```
 
-The CLI auto-discovers the active Gmail CRM cache when run near a vault, or you can set `PEOPLEGRAPH_CACHE` / pass `--cache`.
+Local mode discovers the active Gmail CRM cache when run near a vault, or you can set `PEOPLEGRAPH_CACHE` / pass `--cache`. `--local` selects that cache even when the CLI has a saved web login. To work on unreleased Rust changes, run `npm run build:peoplegraph` and use `./crates/peoplegraph/target/release/peoplegraph` directly.
 
 ### Botwick / OpenClaw source-of-truth setup
 
 Use this on the computer that has the real Obsidian vault and Gmail CRM plugin. That machine owns the source-of-truth `.obsidian/plugins/gmail-crm/contact-index.json`.
 
-1. Install PeopleGraph from the in-repo binary. Do **not** use `brew install peoplegraph`
-   or `scripts/install-peoplegraph.sh` on this machine — both resolve to published releases
-   that lag the repo (the install script currently serves 0.3.4), and running a stale binary
-   here silently reintroduces already-fixed swipe and dedup bugs:
+1. Install the pinned platform-appropriate release. The installer verifies checksums and
+   replaces the executable safely, including on macOS:
 
    ```bash
-   cd ~/obsidian-gmail-crm && git pull
-   rm -f ~/.local/bin/peoplegraph
-   cp bin/peoplegraph ~/.local/bin/peoplegraph
-   codesign --force --sign - ~/.local/bin/peoplegraph
+   bash scripts/install-peoplegraph.sh
    hash -r
-   peoplegraph version   # confirm this matches the repo before continuing
+   peoplegraph version   # confirm the intended release before continuing
    ```
 
-   Replace the file rather than overwriting in place; overwriting a signed binary that is
-   in use gets it killed by macOS (`zsh: killed peoplegraph`).
+   For an unreleased change, build from source as above. Do not assume the committed
+   `bin/peoplegraph` matches this machine's architecture. Keep local jobs on explicit
+   local cache access; hosted browser login now saves the same scoped People key used for private commands.
 
 2. In Obsidian, run the plugin sync commands so the cache is current:
 
@@ -169,7 +169,7 @@ Use this on the computer that has the real Obsidian vault and Gmail CRM plugin. 
    export PEOPLEGRAPH_TOKEN="$(openssl rand -hex 32)"
    echo "$PEOPLEGRAPH_TOKEN"
 
-   peoplegraph --cache "$PEOPLEGRAPH_CACHE" serve --bind 127.0.0.1:8787
+   peoplegraph --local --cache "$PEOPLEGRAPH_CACHE" serve --bind 127.0.0.1:8787
    ```
 
 4. Configure Botwick/OpenClaw to call the local server:
@@ -178,7 +178,7 @@ Use this on the computer that has the real Obsidian vault and Gmail CRM plugin. 
    export PEOPLEGRAPH_HOST="http://127.0.0.1:8787"
    export PEOPLEGRAPH_TOKEN="the-token-from-step-3"
 
-   peoplegraph --remote who-knows --company betaworks
+   peoplegraph --remote who-knows --company acme
    ```
 
 Keep `--bind 127.0.0.1:8787` when Botwick runs on the same computer. If other machines need access, put this behind a trusted private network, SSH tunnel, Tailscale, or a reverse proxy with HTTPS. Do not expose the raw HTTP server publicly.
@@ -201,8 +201,8 @@ Use this on another person's computer. They do not need Obsidian or the Gmail CR
    export PEOPLEGRAPH_TOKEN="token-shared-by-botwick-owner"
 
    peoplegraph --remote who-knows --company disney
-   peoplegraph --remote find-person "Harper Reed"
-   peoplegraph --remote score harper@2389.ai
+   peoplegraph --remote find-person "Jane Doe"
+   peoplegraph --remote score jane@example.com
    ```
 
    Use `--remote` when querying from a computer that also has the Obsidian plugin. It forces remote mode and refuses local cache fallback.
@@ -228,14 +228,14 @@ If another person already runs the Gmail CRM plugin, they can share their local 
 ```bash
 peoplegraph --cache "$PEOPLEGRAPH_CACHE" import-cache --source kaya /path/to/kaya/contact-index.json
 peoplegraph --cache "$PEOPLEGRAPH_CACHE" suggest-external-merges --source kaya --limit 25
-peoplegraph --cache "$PEOPLEGRAPH_CACHE" contact-card harper@2389.ai
+peoplegraph --cache "$PEOPLEGRAPH_CACHE" contact-card jane@example.com
 ```
 
 Review suggested matches with the generated commands:
 
 ```bash
-peoplegraph --cache "$PEOPLEGRAPH_CACHE" apply-external-merge --source kaya --primary harper@2389.ai --external harper@nata2.org
-peoplegraph --cache "$PEOPLEGRAPH_CACHE" dismiss-external-merge --source kaya --primary harper@2389.ai --external harper@nata2.org --reason not_same_person
+peoplegraph --cache "$PEOPLEGRAPH_CACHE" apply-external-merge --source kaya --primary jane@example.com --external jane@example.org
+peoplegraph --cache "$PEOPLEGRAPH_CACHE" dismiss-external-merge --source kaya --primary jane@example.com --external jane@example.org --reason not_same_person
 ```
 
 `apply-external-merge` only adds objective identity fields, currently aliases/emails and missing company/role fields. Private relationship context remains source-specific evidence in `external-sources.json`; it is not merged into the shared core card.

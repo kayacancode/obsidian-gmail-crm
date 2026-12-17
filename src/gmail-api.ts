@@ -1,3 +1,4 @@
+import { randomBytes, createHash } from "crypto";
 import { requestUrl } from "obsidian";
 import type { Interaction } from "./intelligence-model";
 import type {
@@ -24,7 +25,7 @@ const SCOPES = [
 ].join(" ");
 const REDIRECT_URI = "http://127.0.0.1:42813/callback";
 
-// Shared OAuth credentials for the Gmail CRM plugin (Desktop app type).
+// Shared OAuth credentials for the People Data Sync plugin (Desktop app type).
 // Per Google: "In this context, the client secret is obviously not treated as a secret."
 // https://developers.google.com/identity/protocols/oauth2/native-app
 // Users can override with their own credentials in plugin settings.
@@ -115,11 +116,17 @@ export class GmailApi {
 		return SHARED_CLIENT_SECRET;
 	}
 
-	getAuthUrl(): string {
+	private oauthVerifier = "";
+
+	getAuthUrl(state: string): string {
+		this.oauthVerifier = randomBytes(32).toString("base64url");
 		const params = new URLSearchParams({
 			client_id: this.effectiveClientId(),
 			redirect_uri: REDIRECT_URI,
 			response_type: "code",
+			state,
+			code_challenge: createHash("sha256").update(this.oauthVerifier).digest("base64url"),
+			code_challenge_method: "S256",
 			scope: SCOPES,
 			access_type: "offline",
 			prompt: "consent",
@@ -128,6 +135,9 @@ export class GmailApi {
 	}
 
 	async exchangeCode(code: string): Promise<void> {
+		if (!this.oauthVerifier) throw new Error("Start Google sign-in before exchanging a code");
+		const verifier = this.oauthVerifier;
+		this.oauthVerifier = "";
 		const resp = await this.apiRequest({
 			url: GOOGLE_TOKEN_URL,
 			method: "POST",
@@ -138,10 +148,11 @@ export class GmailApi {
 				client_secret: this.effectiveClientSecret(),
 				redirect_uri: REDIRECT_URI,
 				grant_type: "authorization_code",
+				code_verifier: verifier,
 			}).toString(),
 		});
 
-		const data: GmailTokenResponse = resp.json;
+		const data = resp.json as GmailTokenResponse;
 		await this.onSettingsUpdate({
 			accessToken: data.access_token,
 			refreshToken: data.refresh_token ?? this.settings.refreshToken,
@@ -162,15 +173,14 @@ export class GmailApi {
 			}).toString(),
 		});
 
-		const data: GmailTokenResponse = resp.json;
+		const data = resp.json as GmailTokenResponse;
 		await this.onSettingsUpdate({
 			accessToken: data.access_token,
 			tokenExpiry: Date.now() + data.expires_in * 1000,
 		});
 	}
 
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	private async apiRequest(options: Parameters<typeof requestUrl>[0], retries = 5): Promise<any> {
+	private async apiRequest(options: Parameters<typeof requestUrl>[0], retries = 5): Promise<Awaited<ReturnType<typeof requestUrl>>> {
 		const url = typeof options === "string" ? options : options.url;
 		// Pass throw: false so we can read the actual response body on errors.
 		// Otherwise Obsidian throws a generic "Request failed, status N" with
@@ -183,9 +193,9 @@ export class GmailApi {
 		try {
 			resp = await requestUrl(reqOptions);
 		} catch (e: unknown) {
-			const err = e as Record<string, any>;
-			console.error(`[Gmail CRM] Network error`, { url, error: err });
-			throw new Error(err?.message ?? "Network request failed");
+			const err = e as Record<string, unknown>;
+			console.error(`[People Data Sync] Network error`, { url, error: err });
+			throw new Error(typeof err?.message === "string" ? err.message : "Network request failed");
 		}
 
 		if (resp.status >= 200 && resp.status < 300) {
@@ -198,14 +208,14 @@ export class GmailApi {
 		if (isRateLimit && retries > 0) {
 			const attempt = 6 - retries; // 1, 2, 3, 4, 5
 			const backoff = Math.min(attempt * 15000, 60000); // 15s, 30s, 45s, 60s, 60s
-			console.warn(`[Gmail CRM] Rate limited, retrying in ${backoff / 1000}s (${retries} retries left)`);
+			console.warn(`[People Data Sync] Rate limited, retrying in ${backoff / 1000}s (${retries} retries left)`);
 			await this.sleep(backoff);
 			return this.apiRequest(options, retries - 1);
 		}
 
 		// Retry on 401 (token expired) — refresh and retry once
 		if (resp.status === 401 && retries > 0) {
-			console.warn(`[Gmail CRM] Token expired, refreshing and retrying...`);
+			console.warn(`[People Data Sync] Token expired, refreshing and retrying...`);
 			try {
 				if (!this.refreshPromise) {
 					this.refreshPromise = this.refreshAccessToken().finally(() => {
@@ -219,14 +229,14 @@ export class GmailApi {
 				}
 				return this.apiRequest(options, retries - 1);
 			} catch (refreshErr) {
-				console.error(`[Gmail CRM] Token refresh failed`, refreshErr);
+				console.error(`[People Data Sync] Token refresh failed`, refreshErr);
 			}
 		}
 
 		// Retry on 500/503 (transient server errors)
 		if ((resp.status === 500 || resp.status === 503) && retries > 0) {
 			const backoff = Math.min((6 - retries) * 5000, 30000);
-			console.warn(`[Gmail CRM] Server error ${resp.status}, retrying in ${backoff / 1000}s (${retries} retries left)`);
+			console.warn(`[People Data Sync] Server error ${resp.status}, retrying in ${backoff / 1000}s (${retries} retries left)`);
 			await this.sleep(backoff);
 			return this.apiRequest(options, retries - 1);
 		}
@@ -234,18 +244,15 @@ export class GmailApi {
 		// Non-2xx: extract the real error from Google's response body
 		const status = resp.status;
 		const rawBody = resp.text ?? "";
-		console.error(`[Gmail CRM] API request failed`, {
+		console.error(`[People Data Sync] API request failed`, {
 			url, status, body: rawBody, headers: resp.headers,
 		});
 
 		let detail = "";
 		if (rawBody) {
 			try {
-				const parsed = JSON.parse(rawBody);
-				detail = parsed?.error?.message
-					?? parsed?.error_description
-					?? parsed?.error?.status
-					?? JSON.stringify(parsed).slice(0, 300);
+                const parsed = JSON.parse(rawBody) as {error?:{message?:string;status?:string};error_description?:string};
+                detail = parsed?.error?.message ?? parsed?.error_description ?? parsed?.error?.status ?? JSON.stringify(parsed).slice(0,300);
 			} catch {
 				detail = rawBody.slice(0, 300);
 			}
@@ -265,7 +272,7 @@ export class GmailApi {
 	}
 
 	private sleep(ms: number): Promise<void> {
-		return new Promise((resolve) => setTimeout(resolve, ms));
+		return new Promise((resolve) => window.setTimeout(resolve, ms));
 	}
 
 	private async getHeaders(): Promise<Record<string, string>> {
@@ -292,7 +299,7 @@ export class GmailApi {
 			url: `${GMAIL_API_BASE}/profile`,
 			headers,
 		});
-		return resp.json.emailAddress;
+		return (resp.json as {emailAddress:string}).emailAddress;
 	}
 
 	async fetchAllMessageIds(
@@ -305,8 +312,8 @@ export class GmailApi {
 		// maxResults <= 0 means "no cap" — fetch until Gmail runs out of pages.
 		const unlimited = maxResults <= 0;
 		if (afterDate) {
-			console.info(
-				"[Gmail CRM] Incremental sync uses local message-cache filtering because gmail.metadata does not support server-side q=after filters.",
+			console.debug(
+				"[People Data Sync] Incremental sync uses local message-cache filtering because gmail.metadata does not support server-side q=after filters.",
 				{ afterDate }
 			);
 		}
@@ -345,7 +352,7 @@ export class GmailApi {
 				headers,
 			});
 
-			const data: GmailListResponse = resp.json;
+			const data = resp.json as GmailListResponse;
 			if (!data.messages) break;
 
 			allMessages.push(...data.messages);
@@ -362,7 +369,7 @@ export class GmailApi {
 			url: `${GMAIL_API_BASE}/messages/${messageId}?format=METADATA&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`,
 			headers,
 		});
-		return resp.json;
+		return resp.json as GmailMessageMetadata;
 	}
 
 	async buildContactIndex(
@@ -386,7 +393,7 @@ export class GmailApi {
 
 		// Start from existing contacts or empty
 		const contacts: Record<string, Contact> = existingIndex
-			? JSON.parse(JSON.stringify(existingIndex.contacts))
+			? structuredClone(existingIndex.contacts)
 			: {};
 		const edges = existingIndex?.edges ?? [];
 		let interactions: Interaction[] = [];
@@ -399,7 +406,7 @@ export class GmailApi {
 		// (thread-level metrics are recomputed from all messages each full sync,
 		// but for incremental we need to carry forward existing metrics)
 		if (existingIndex && newMessageIds.length > 0) {
-			for (const [key, c] of Object.entries(contacts)) {
+			for (const key of Object.keys(contacts)) {
 				// We can't fully reconstruct thread states from aggregate Contact data,
 				// so on incremental syncs the thread-level metrics are approximate.
 				// A full re-sync (clear cache) will recompute them exactly.
@@ -460,7 +467,7 @@ export class GmailApi {
 			this.finalizeContactMetrics(contacts, threadStates);
 		}
 
-		console.log(`[Gmail CRM] Sync complete`, {
+		console.debug(`[People Data Sync] Sync complete`, {
 			mode: afterDate ? "incremental" : "full",
 			afterDate: afterDate ?? "n/a",
 			totalListed: allMessageIds.length,
@@ -472,7 +479,7 @@ export class GmailApi {
 		// Log metadata summary for top contacts
 		const sorted = Object.values(contacts).sort((a, b) => b.totalExchanges - a.totalExchanges);
 		for (const c of sorted.slice(0, 20)) {
-			console.log(`[Gmail CRM] Contact: ${c.name} <${c.email}>`, {
+			console.debug(`[People Data Sync] Contact: ${c.name} <${c.email}>`, {
 				exchanges: c.totalExchanges,
 				sent: c.sentCount,
 				received: c.receivedCount,
@@ -532,14 +539,14 @@ export class GmailApi {
 
 		if (isSent && toParsed) {
 			if (this.isFiltered(toParsed.email)) {
-				console.debug(`[Gmail CRM] Filtered out: ${toParsed.email}`);
+				console.debug(`[People Data Sync] Filtered out: ${toParsed.email}`);
 				return;
 			}
 			this.upsertContact(contacts, threadStates, toParsed, date, subject, threadId, "sent");
 			return { id: msg.id, email: toParsed.email, date, kind: "email", direction: "sent", title: subject, sourceId: threadId };
 		} else if (!isSent) {
 			if (this.isFiltered(fromParsed.email)) {
-				console.debug(`[Gmail CRM] Filtered out: ${fromParsed.email}`);
+				console.debug(`[People Data Sync] Filtered out: ${fromParsed.email}`);
 				return;
 			}
 			this.upsertContact(contacts, threadStates, fromParsed, date, subject, threadId, "received");

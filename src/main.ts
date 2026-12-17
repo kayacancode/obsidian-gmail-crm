@@ -1,14 +1,20 @@
+import { randomBytes } from "crypto";
 import {
 	Plugin,
 	Notice,
 	TFile,
 	TFolder,
+	debounce,
 	normalizePath,
 } from "obsidian";
-import { GmailApi } from "./gmail-api";
+import { shell } from "electron";
+import { GmailApi, SHARED_CLIENT_ID, SHARED_CLIENT_SECRET } from "./gmail-api";
 import { IntelligenceStore } from "./intelligence-store";
 import { PeopleIntelligenceView, PEOPLE_INTELLIGENCE_VIEW } from "./intelligence-view";
-import type { Interaction, SourcedNote } from "./intelligence-model";
+import { identityMap, type SourcedNote } from "./intelligence-model";
+import { contactNoteContent, granolaNote, granolaSection, linkGranolaMeetings as computeGranolaLinks, ownerEmails, pagesToCreate, withPeopleFrontmatter, type GranolaLinks, type GranolaNote } from "./granola-links";
+import { BRIEF_DAYS, relatedNextSteps, renderBrief, upcomingMeetings, type BriefPerson, type GranolaCandidate, type MeetingSteps } from "./brief";
+import type { Person } from "./intelligence-model";
 import { GmailCrmSettingTab } from "./settings-tab";
 import { startOAuthCallbackServer } from "./oauth-server";
 import { RelationshipEngine } from "./relationships";
@@ -16,17 +22,20 @@ import { HarperSkill } from "./harper-skill";
 import { computeStaleness, setScoringDebug } from "./staleness";
 import { pushScores, type ScoredPage } from "./score-push";
 import {
+	fetchMatchingWorkspaces,
 	buildGraphPayload,
 	generateGraphSalt,
 	pushGraphToWeb,
 	type GraphContactInput,
 } from "./graph-push";
 import { buildLocalThemeCandidates, type LocalThemeCandidate } from "./theme-candidates";
-import { syncCalendarData } from "./calendar-sync";
+import { fetchUpcomingInvites, syncCalendarData } from "./calendar-sync";
 import { syncContactPhotos } from "./people-photos";
 import type { StalenessScore } from "./staleness";
 import { FrontmatterManager } from "./frontmatter";
 import { createBaseView } from "./base-view";
+import { graphViewUrl } from "./graph-view";
+import { PeopleGraphView, PEOPLE_GRAPH_VIEW } from "./people-graph-view";
 import { writeQuadrantView } from "./quadrant-view";
 import type {
 	GmailCrmSettings,
@@ -90,6 +99,7 @@ export default class GmailCrmPlugin extends Plugin {
 	private stalenessInterval: number | null = null;
 
 	async onload() {
+		this.registerView(PEOPLE_GRAPH_VIEW, leaf => new PeopleGraphView(leaf, () => graphViewUrl(this.settings.graphPushUrl)));
 		await this.loadSettings();
 		this.intelligence = new IntelligenceStore(this.app.vault.adapter, normalizePath(`${this.app.vault.configDir}/plugins/gmail-crm/people-intelligence.json`));
 		try { await this.intelligence.load(); this.intelligenceReady = true; }
@@ -100,6 +110,14 @@ export default class GmailCrmPlugin extends Plugin {
 		}));
 		this.addCommand({ id: "people-intelligence", name: "Open people intelligence", callback: () => { void this.openIntelligence(); } });
 		this.addRibbonIcon("users", "People intelligence", () => { void this.openIntelligence(); });
+		this.addCommand({ id: "link-granola-meetings", name: "Link Granola meetings to people", callback: () => { void this.linkGranolaMeetings(true); } });
+		this.addCommand({ id: "open-pre-meeting-brief", name: "Open pre-meeting brief", callback: () => { void this.buildPreMeetingBrief(true); } });
+		// Granola Sync writes a note's frontmatter; relink shortly after. People pages carry no
+		// granola_id, so this plugin's own page writes never retrigger it.
+		const relink = debounce(() => { void this.linkGranolaMeetings(false); }, 3000, true);
+		this.registerEvent(this.app.metadataCache.on("changed", (_file, _data, cache) => {
+			if (cache.frontmatter?.granola_id) relink();
+		}));
 
 		this.gmailApi = new GmailApi(this.settings, async (patch) => {
 			Object.assign(this.settings, patch);
@@ -191,6 +209,12 @@ export default class GmailCrmPlugin extends Plugin {
 			id: "push-people-graph",
 			name: "Push people graph to web",
 			callback: () => { void this.pushPeopleGraph(); },
+		});
+
+		this.addCommand({
+			id: "view-people-graph",
+			name: "View people graph",
+			callback: () => { void this.viewPeopleGraph(); },
 		});
 
 		// Command: full rescore, including a rebuilt relationship graph
@@ -287,7 +311,6 @@ export default class GmailCrmPlugin extends Plugin {
 			return this.settings.clientId;
 		}
 		// Fall back to shared credentials
-		const { SHARED_CLIENT_ID } = require("./gmail-api");
 		return SHARED_CLIENT_ID;
 	}
 
@@ -295,19 +318,23 @@ export default class GmailCrmPlugin extends Plugin {
 		if (this.settings.useCustomOAuth && this.settings.clientSecret) {
 			return this.settings.clientSecret;
 		}
-		const { SHARED_CLIENT_SECRET } = require("./gmail-api");
 		return SHARED_CLIENT_SECRET;
 	}
 
+	private oauthInProgress = false;
+
 	async startOAuthFlow() {
+		if (this.oauthInProgress) { new Notice("Google sign-in is already in progress."); return; }
+		this.oauthInProgress = true;
 		try {
-			const authUrl = this.gmailApi.getAuthUrl();
+			const state = randomBytes(32).toString("hex");
+			const authUrl = this.gmailApi.getAuthUrl(state);
 
 			// Start local callback server
-			const codePromise = startOAuthCallbackServer();
+			const codePromise = startOAuthCallbackServer(state);
 
 			// Open browser
-			window.open(authUrl);
+			void shell.openExternal(authUrl);
 			new Notice("Opening browser for authorization...");
 
 			const code = await codePromise;
@@ -319,6 +346,8 @@ export default class GmailCrmPlugin extends Plugin {
 		} catch (e: unknown) {
 			const msg = e instanceof Error ? e.message : String(e);
 			new Notice(`Gmail auth failed: ${msg}`);
+		} finally {
+			this.oauthInProgress = false;
 		}
 	}
 
@@ -376,7 +405,7 @@ export default class GmailCrmPlugin extends Plugin {
 					await this.saveContactIndex();
 					await this.saveMessageCache();
 					const count = Object.keys(checkpointIndex.contacts).length;
-					console.log(`[Gmail CRM] Checkpoint: ${count} contacts saved to disk`);
+					console.debug(`[People Data Sync] Checkpoint: ${count} contacts saved to disk`);
 				},
 				async events => { if (this.intelligenceReady) await this.intelligence.record(events); }
 			);
@@ -408,7 +437,7 @@ export default class GmailCrmPlugin extends Plugin {
 				if (calMsg.includes("401") || calMsg.includes("403")) {
 					new Notice("Calendar sync needs re-authentication. Disconnect and reconnect in settings to grant calendar access.");
 				} else {
-					console.warn(`[Gmail CRM] Calendar sync skipped: ${calMsg}`);
+					console.warn(`[People Data Sync] Calendar sync skipped: ${calMsg}`);
 				}
 			}
 
@@ -422,16 +451,20 @@ export default class GmailCrmPlugin extends Plugin {
 				try {
 					const r = await syncContactPhotos(this.settings, this.contactIndex.contacts, (m) => notice.setMessage(m));
 					await this.saveContactIndex();
-					console.log(`[Gmail CRM] Photos: ${r.withPhoto} of ${r.checked} contacts have a photo`);
+					console.debug(`[People Data Sync] Photos: ${r.withPhoto} of ${r.checked} contacts have a photo`);
 				} catch (e: unknown) {
 					const msg = e instanceof Error ? e.message : String(e);
 					if (msg.includes("401") || msg.includes("403")) {
 						new Notice("Contact photos need re-authentication. Disconnect and reconnect in settings to grant contacts access.");
 					} else {
-						console.warn(`[Gmail CRM] Photo sync skipped: ${msg}`);
+						console.warn(`[People Data Sync] Photo sync skipped: ${msg}`);
 					}
 				}
 			}
+
+			// Keep local relationships current on both manual and scheduled syncs.
+			// Mapping uses vault notes and Gmail metadata; it does not invoke AI.
+			await this.enrichAllPeople(true);
 
 			notice.setMessage(`Synced ${contactCount} contacts — updating scores...`);
 
@@ -444,7 +477,9 @@ export default class GmailCrmPlugin extends Plugin {
 			} else {
 				notice.setMessage(`Synced ${contactCount} contacts`);
 			}
-			setTimeout(() => notice.hide(), 3000);
+			await this.linkGranolaMeetings(false);
+			await this.buildPreMeetingBrief(false);
+			window.setTimeout(() => notice.hide(), 3000);
 
 			if (this.settings.enrichOnSync) {
 				await this.enrichAllPeople();
@@ -482,11 +517,13 @@ export default class GmailCrmPlugin extends Plugin {
 				async events => { if (this.intelligenceReady) await this.intelligence.replaceCalendar(events); }
 			);
 			await this.saveContactIndex();
+			await this.linkGranolaMeetings(false);
+			await this.buildPreMeetingBrief(false);
 
 			const withCal = Object.values(this.contactIndex.contacts)
 				.filter((c) => (c.calendarMeetings ?? 0) > 0).length;
 			notice.setMessage(`Calendar sync complete — ${withCal} contacts have meeting data`);
-			setTimeout(() => notice.hide(), 3000);
+			window.setTimeout(() => notice.hide(), 3000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
@@ -514,7 +551,7 @@ export default class GmailCrmPlugin extends Plugin {
 			await this.saveContactIndex();
 			notice.setMessage(`Photos: ${r.withPhoto} of ${r.checked} contacts have one, ${r.withOrg} have a title or company. Writing to pages...`);
 			await this.updateStaleness();
-			setTimeout(() => notice.hide(), 6000);
+			window.setTimeout(() => notice.hide(), 6000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
@@ -626,7 +663,7 @@ export default class GmailCrmPlugin extends Plugin {
 		try {
 			if (!(await this.app.vault.adapter.exists(path))) return;
 			const content = await this.app.vault.adapter.read(path);
-			this.messageCache = JSON.parse(content);
+			this.messageCache = JSON.parse(content) as MessageCache;
 		} catch {
 			// missing or corrupt — will do a full sync
 		}
@@ -670,33 +707,7 @@ export default class GmailCrmPlugin extends Plugin {
 			// Check if a page already exists for this person
 			const existingFile = existingPages.get(contact.name.toLowerCase());
 
-			const frontmatter = [
-				"---",
-				`email: "${contact.email}"`,
-				`last_contact: ${contact.lastContact.split("T")[0]}`,
-				`first_contact: ${contact.firstContact.split("T")[0]}`,
-				`total_exchanges: ${contact.totalExchanges}`,
-				`sent: ${contact.sentCount}`,
-				`received: ${contact.receivedCount}`,
-				"---",
-			].join("\n");
-
-			const body = [
-				`# ${contact.name}`,
-				"",
-				"## Overview",
-				`- **Email:** ${contact.email}`,
-				`- **Last contact:** ${contact.lastContact.split("T")[0]}`,
-				`- **Total exchanges:** ${contact.totalExchanges} (${contact.sentCount} sent, ${contact.receivedCount} received)`,
-				"",
-				"## Recent Subjects",
-				...contact.subjects.map((s) => `- ${s}`),
-				"",
-				"## Notes",
-				"",
-			].join("\n");
-
-			const content = `${frontmatter}\n\n${body}`;
+			const content = contactNoteContent(contact);
 
 			if (existingFile) {
 				// Page exists — don't overwrite, just skip
@@ -752,6 +763,14 @@ export default class GmailCrmPlugin extends Plugin {
 			const graph = engine.buildGraph(pages, this.contactIndex);
 			const connected = Object.values(graph).filter((edges) => edges.length > 0).length;
 			notice.setMessage(`Graph: ${connected}/${count} connected. Enriching...`);
+			if (skipAi && this.contactIndex) {
+				for (const [name, page] of Object.entries(pages)) {
+					const contact = this.getContactForPage(page);
+					if (contact) contact.connections = graph[name]?.length ?? 0;
+				}
+				this.contactIndex.edges = this.buildContactEdges(pages, graph);
+				await this.saveContactIndex();
+			}
 
 			let harper: HarperSkill | null = null;
 			if (!skipAi) {
@@ -791,19 +810,19 @@ export default class GmailCrmPlugin extends Plugin {
 						(r) => `- [[p- ${r.target}]] — ${r.type.replace(/_/g, " ")}: ${r.context}`
 					);
 					const relSection = relLines.length > 0 ? relLines.join("\n") : "- No mapped relationships yet.";
-					let content = await this.app.vault.read(file);
+					const currentContent = await this.app.vault.read(file);
 					// Strip old relationship section
-					content = content.replace(
+					const content = currentContent.replace(
 						/\n## Relationships\n[\s\S]*?(?=\n## |\s*$)/,
 						""
 					);
-					content = content.trimEnd() + `\n\n## Relationships\n${relSection}\n`;
-					await this.app.vault.modify(file, content);
+					const updated = content.trimEnd() + `\n\n## Relationships\n${relSection}\n`;
+					if (updated !== currentContent) await this.app.vault.modify(file, updated);
 				}
 			}
 
 			notice.setMessage(`Enriched ${count} people pages!`);
-			setTimeout(() => notice.hide(), 3000);
+			window.setTimeout(() => notice.hide(), 3000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
@@ -845,7 +864,7 @@ export default class GmailCrmPlugin extends Plugin {
 			}
 
 			notice.setMessage(`Enriched ${name}!`);
-			setTimeout(() => notice.hide(), 3000);
+			window.setTimeout(() => notice.hide(), 3000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
@@ -958,11 +977,11 @@ export default class GmailCrmPlugin extends Plugin {
 				} catch (e: unknown) {
 					// Push failures never block scoring.
 					const msg = e instanceof Error ? e.message : String(e);
-					console.error("[Gmail CRM] score push failed", e);
+					console.error("[People Data Sync] score push failed", e);
 					new Notice(`Score push failed: ${msg}`);
 				}
 			}
-			setTimeout(() => notice.hide(), 4000);
+			window.setTimeout(() => notice.hide(), 4000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
@@ -991,12 +1010,24 @@ export default class GmailCrmPlugin extends Plugin {
 				scoredPages
 			);
 			notice.setMessage(`Pushed ${pushed} contacts`);
-			setTimeout(() => notice.hide(), 4000);
+			window.setTimeout(() => notice.hide(), 4000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
 			new Notice(`Score push failed: ${msg}`);
 		}
+	}
+
+	async viewPeopleGraph() {
+		const url = graphViewUrl(this.settings.graphPushUrl);
+		if (!url) {
+			new Notice("Enter a valid HTTP or HTTPS graph URL in plugin settings.");
+			return;
+		}
+		const workspace = this.app.workspace;
+		const leaf = workspace.getLeavesOfType(PEOPLE_GRAPH_VIEW)[0] ?? workspace.getLeaf("tab");
+		await leaf.setViewState({ type: PEOPLE_GRAPH_VIEW, active: true });
+		await workspace.revealLeaf(leaf);
 	}
 
 	async pushPeopleGraph() {
@@ -1025,6 +1056,7 @@ export default class GmailCrmPlugin extends Plugin {
 					role: this.getContactByEmail(email)?.role ?? this.getContactByEmail(email)?.orgTitle,
 					photoUrl: this.getContactByEmail(email)?.photoUrl,
 					lastContact: page.gmailStats?.lastContact ?? null,
+                    measuredContact: page.gmailStats ? {version:1,sent:page.gmailStats.sentCount,received:page.gmailStats.receivedCount,lastEmail:page.gmailStats.lastContact||null,meetings:0,lastMeeting:null}:null,
 					staleness: computeStaleness(page, graph[name] ?? []),
 				});
 			}
@@ -1038,14 +1070,15 @@ export default class GmailCrmPlugin extends Plugin {
 					if (!(file instanceof TFile) || !Number.isFinite(file.stat.mtime)) continue;
 					candidatePages.push({ ...page, modifiedAt: new Date(file.stat.mtime).toISOString() });
 				}
-				themeCandidates = await buildLocalThemeCandidates(candidatePages, workspace.state.events as Interaction[]);
+				themeCandidates = await buildLocalThemeCandidates(candidatePages, workspace.state.events);
 			} catch {
 				// Local intelligence is optional: preserve the existing graph push when
 				// its private workspace is unavailable or cannot be read.
 				themeCandidates = [];
 			}
 
-			const payload = await buildGraphPayload(contacts, edges, this.settings.graphPushSalt, themeCandidates);
+			const matching = await fetchMatchingWorkspaces({url:this.settings.graphPushUrl,token:this.settings.graphPushToken});
+            const payload = await buildGraphPayload(contacts, edges, this.settings.graphPushSalt, themeCandidates, matching);
 			const pushed = await pushGraphToWeb(
 				{ url: this.settings.graphPushUrl, token: this.settings.graphPushToken },
 				payload
@@ -1053,10 +1086,10 @@ export default class GmailCrmPlugin extends Plugin {
 			const pruned = contacts.length - pushed.nodes;
 			notice.setMessage(
 				pruned > 0
-					? `Pushed your ${pushed.nodes} most-connected people (${pruned} without ties left out), ${pushed.edges} connections, ${payload.themes.length} themes — open ${this.settings.graphPushUrl} to view`
+					? `Pushed your ${pushed.nodes} most-connected people (${pruned} excluded by publication size limits), ${pushed.edges} connections, ${payload.themes.length} themes — open ${this.settings.graphPushUrl} to view`
 					: `Pushed ${pushed.nodes} people, ${pushed.edges} connections, ${payload.themes.length} themes — open ${this.settings.graphPushUrl} to view`
 			);
-			setTimeout(() => notice.hide(), 6000);
+			window.setTimeout(() => notice.hide(), 6000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
@@ -1153,7 +1186,7 @@ export default class GmailCrmPlugin extends Plugin {
 			notice.setMessage(
 				`Scored ${count.toLocaleString()} contacts — ${rewritten.toLocaleString()} pages updated`
 			);
-			setTimeout(() => notice.hide(), 4000);
+			window.setTimeout(() => notice.hide(), 4000);
 		} catch (e: unknown) {
 			notice.hide();
 			const msg = e instanceof Error ? e.message : String(e);
@@ -1353,6 +1386,168 @@ export default class GmailCrmPlugin extends Plugin {
 			}
 			return `${a.sourceName}:${a.targetName}`.localeCompare(`${b.sourceName}:${b.targetName}`);
 		});
+	}
+
+	/**
+	 * Links Granola meeting notes and people: attendees from the matching Calendar meeting (same
+	 * start and title), else the note's attendee_emails. Creates people pages for attendees who
+	 * have none (when contact notes are on), rewrites the plugin-managed `## Granola meetings`
+	 * section of people pages, and sets each Granola note's `people:` frontmatter list. That key is
+	 * the only thing written into Granola notes, and a note is written only when it changes.
+	 */
+	async linkGranolaMeetings(announce: boolean) {
+		if (!this.contactIndex) {
+			if (announce) new Notice("No contact index found. Run a contact sync first.");
+			return;
+		}
+		try {
+			const { notes, links, identity, owner } = this.granolaContext(this.contactIndex.contacts, this.contactIndex.userEmail);
+			const engine = new RelationshipEngine(this.app.vault, this.settings.peopleFolder);
+			const pagesByEmail = (pages: Record<string, PersonPage>) => {
+				const map = new Map<string, PersonPage>();
+				for (const page of Object.values(pages)) {
+					const email = this.getEmailForPage(page);
+					if (email && !map.has(email)) map.set(email, page);
+				}
+				return map;
+			};
+			let pages = await engine.loadPeoplePages();
+			let pageByEmail = pagesByEmail(pages);
+			let created = 0;
+			if (this.settings.createContactNotes) {
+				const folder = normalizePath(this.settings.contactNotesFolder);
+				const existing = new Set(this.app.vault.getFiles().map((f) => f.path));
+				const plans = pagesToCreate(links.attendees, identity, new Set(pageByEmail.keys()), existing, folder);
+				if (plans.length && !this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
+				for (const plan of plans) {
+					try { await this.app.vault.create(normalizePath(plan.path), plan.content); created++; }
+					catch { /* created meanwhile (case-insensitive name or a race): never overwrite */ }
+				}
+				if (created) { pages = await engine.loadPeoplePages(); pageByEmail = pagesByEmail(pages); }
+			}
+			let written = 0;
+			for (const page of Object.values(pages)) {
+				const email = this.getEmailForPage(page);
+				const lines = (email ? links.meetings.get(email) : undefined)?.map((m) => m.line) ?? [];
+				const file = this.app.vault.getAbstractFileByPath(page.path);
+				if (!(file instanceof TFile)) continue;
+				const current = await this.app.vault.read(file);
+				const next = granolaSection(current, lines);
+				if (next === current) continue;
+				await this.app.vault.modify(file, next);
+				written++;
+			}
+			let notesWritten = 0;
+			for (const note of notes) {
+				// Attendees with a people page are linked; the rest are listed by email.
+				const names = new Set<string>(), emails = new Set<string>();
+				for (const a of links.attendees.get(note.path) ?? []) {
+					const primary = identity.get(a.email)?.contact.email.toLowerCase() ?? a.email;
+					if (owner.has(primary)) continue;
+					const page = pageByEmail.get(primary);
+					if (page) names.add(page.path.split("/").pop()!.replace(/\.md$/, ""));
+					else emails.add(a.email);
+				}
+				const file = this.app.vault.getAbstractFileByPath(note.path);
+				if (!(file instanceof TFile)) continue;
+				const current = await this.app.vault.read(file);
+				const next = withPeopleFrontmatter(current, [...names], [...emails]);
+				if (next === current) continue;
+				await this.app.vault.modify(file, next);
+				notesWritten++;
+			}
+			if (this.intelligenceReady) await this.intelligence.replaceGranola(links.events);
+			const { calendar, email, unlinked } = links.stats;
+			console.debug(`[People Data Sync] Granola: ${notes.length} notes, ${calendar} via calendar, ${email} via attendee emails, ${unlinked} unlinked; ${created} people pages created, ${written} people pages and ${notesWritten} Granola notes updated`);
+			if (announce) new Notice(`Granola meetings: ${calendar + email} of ${notes.length} notes linked; ${created} people pages created; ${written} people pages and ${notesWritten} notes updated`);
+		} catch (e: unknown) {
+			const msg = e instanceof Error ? e.message : String(e);
+			console.warn(`[People Data Sync] Granola linking skipped: ${msg}`);
+			if (announce) new Notice(`Granola linking failed: ${msg}`);
+		}
+	}
+
+	/** Granola notes joined to people, with the identity map and owner addresses used for it. */
+	private granolaContext(contacts: Record<string, Contact>, userEmail: string): { notes: GranolaNote[]; links: GranolaLinks; identity: Map<string, Person>; owner: Set<string> } {
+		const notes = this.app.vault.getMarkdownFiles().flatMap((file) => {
+			const note = granolaNote(file.path, this.app.metadataCache.getFileCache(file)?.frontmatter);
+			return note ? [note] : [];
+		});
+		const identity = identityMap(Object.values(contacts).map((contact) => ({ contact, notes: [], events: [] })));
+		const owner = ownerEmails(contacts, [userEmail, this.settings.scorePushEmail], this.settings.vaultOwnerName);
+		const links = computeGranolaLinks(notes, this.intelligenceReady ? this.intelligence.state.events : [], identity, owner);
+		return { notes, links, identity, owner };
+	}
+
+	/**
+	 * Rebuilds the pre-meeting brief note: the next days' meetings from the calendar invite, each
+	 * with the open next steps from the last related Granola meeting (same calendar title, else the
+	 * same attendees), then each attendee's people page, last contact and nudge. The brief note is
+	 * the only file written.
+	 */
+	async buildPreMeetingBrief(open: boolean) {
+		if (!this.contactIndex || !this.settings.refreshToken) {
+			if (open) new Notice("Connect your account and run a contact sync first.");
+			return;
+		}
+		try {
+			await this.gmailApi?.ensureFreshToken();
+			const { notes, links, identity, owner } = this.granolaContext(this.contactIndex.contacts, this.contactIndex.userEmail);
+			const meetings = upcomingMeetings(await fetchUpcomingInvites(this.settings, BRIEF_DAYS), owner);
+			const pages = await new RelationshipEngine(this.app.vault, this.settings.peopleFolder).loadPeoplePages();
+			const pageByEmail = new Map<string, PersonPage>();
+			for (const page of Object.values(pages)) {
+				const email = this.getEmailForPage(page);
+				if (email && !pageByEmail.has(email)) pageByEmail.set(email, page);
+			}
+			const read = async (path: string) => {
+				const file = this.app.vault.getAbstractFileByPath(path);
+				return file instanceof TFile ? this.app.vault.cachedRead(file) : null;
+			};
+			const primaryOf = (email: string) => identity.get(email)?.contact.email.toLowerCase() ?? email;
+			const people = new Map<string, BriefPerson>();
+			for (const email of new Set(meetings.flatMap((m) => m.attendees))) {
+				const person = identity.get(email);
+				const page = pageByEmail.get(primaryOf(email));
+				if (!page) continue;
+				const pageFile = this.app.vault.getAbstractFileByPath(page.path);
+				const nudge: unknown = pageFile instanceof TFile ? this.app.metadataCache.getFileCache(pageFile)?.frontmatter?.nudge : undefined;
+				people.set(email, {
+					name: page.name,
+					page: page.path.replace(/\.md$/, ""),
+					lastContact: person?.contact.lastContact ?? null,
+					nudge: typeof nudge === "string" && nudge.trim() ? nudge.trim() : null,
+				});
+			}
+			// Who each Granola note is linked to, from the same join as the people-page sections.
+			const linked = new Map<string, string[]>();
+			for (const [primary, list] of links.meetings) for (const m of list) linked.set(m.path, [...(linked.get(m.path) ?? []), primary]);
+			const candidates: GranolaCandidate[] = notes.flatMap((n) => {
+				const date = n.calendarStart ?? n.created;
+				return date ? [{ path: n.path, title: n.title, date, calendarTitle: n.calendarTitle, attendees: linked.get(n.path) ?? [] }] : [];
+			});
+			const entries: { meeting: (typeof meetings)[number]; steps: MeetingSteps | null }[] = [];
+			for (const meeting of meetings) {
+				const found = await relatedNextSteps({ ...meeting, attendees: meeting.attendees.map(primaryOf) }, candidates, read, this.settings.vaultOwnerName);
+				entries.push({ meeting, steps: found ? { title: found.note.title, date: found.note.date.slice(0, 10), path: found.note.path.replace(/\.md$/, ""), steps: found.steps } : null });
+			}
+			const path = normalizePath(this.settings.briefPath || "Pre-meeting brief.md");
+			const content = renderBrief(entries, people, new Date());
+			const existing = this.app.vault.getAbstractFileByPath(path);
+			if (existing instanceof TFile) {
+				await this.app.vault.modify(existing, content);
+			} else {
+				const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+				if (folder && !this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
+				await this.app.vault.create(path, content);
+			}
+			console.debug(`[People Data Sync] Brief: ${meetings.length} meetings, ${people.size} attendees with people pages`);
+			if (open) await this.app.workspace.openLinkText(path, "", true);
+		} catch (e: unknown) {
+			const msg = e instanceof Error ? e.message : String(e);
+			console.warn(`[People Data Sync] Pre-meeting brief skipped: ${msg}`);
+			if (open) new Notice(`Pre-meeting brief failed: ${msg}`);
+		}
 	}
 
 	private getContactForPage(page: PersonPage): Contact | null {
@@ -1591,15 +1786,15 @@ export default class GmailCrmPlugin extends Plugin {
 
 	private async refreshQuadrantView() {
 		try {
-			await writeQuadrantView(this.app.vault, this.settings.peopleFolder);
+			await writeQuadrantView(this.app.vault, this.settings.peopleFolder, this.app.fileManager);
 		} catch (e) {
-			console.warn("[Gmail CRM] Quadrant view write failed", e);
+			console.warn("[People Data Sync] Quadrant view write failed", e);
 		}
 	}
 
 	async createQuadrantView() {
 		try {
-			const path = await writeQuadrantView(this.app.vault, this.settings.peopleFolder);
+			const path = await writeQuadrantView(this.app.vault, this.settings.peopleFolder, this.app.fileManager);
 			new Notice(`Quadrant view written to ${path}`);
 			const file = this.app.vault.getAbstractFileByPath(path);
 			if (file instanceof TFile) {
