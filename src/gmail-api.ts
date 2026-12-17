@@ -11,6 +11,7 @@ import type {
 	MessageCache,
 } from "./types";
 import { CONTACT_INDEX_SCHEMA_VERSION } from "./types";
+import { applyThreadMetrics } from "./thread-metrics";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -402,17 +403,14 @@ export class GmailApi {
 		// (back-and-forth, thread depth, RSVP-only). Keyed by contactEmail -> threadId.
 		const threadStates = new Map<string, Map<string, ThreadState>>();
 
-		// Rebuild thread states from existing contacts so finalize works correctly
-		// (thread-level metrics are recomputed from all messages each full sync,
-		// but for incremental we need to carry forward existing metrics)
-		if (existingIndex && newMessageIds.length > 0) {
-			for (const key of Object.keys(contacts)) {
-				// We can't fully reconstruct thread states from aggregate Contact data,
-				// so on incremental syncs the thread-level metrics are approximate.
-				// A full re-sync (clear cache) will recompute them exactly.
-				threadStates.set(key, new Map());
-			}
-		}
+		// Thread states are only populated for contacts this run actually saw a
+		// message for. Contacts with no new mail stay absent from the map, so
+		// finalizeContactMetrics leaves their persisted metrics untouched.
+		//
+		// Do NOT pre-seed a key per existing contact: an incremental run only sees
+		// the new messages, so every seeded contact would finalize from an empty
+		// thread map and have its thread metrics overwritten with zeros.
+		const incremental = Boolean(existingIndex) && Boolean(afterDate);
 
 		const BATCH_SIZE = 10;
 		const BATCH_DELAY_MS = 100; // throttle to stay under Gmail quota
@@ -439,7 +437,7 @@ export class GmailApi {
 			// Checkpoint: flush index + cache to disk periodically
 			if (onCheckpoint && done - lastCheckpoint >= CHECKPOINT_INTERVAL) {
 				lastCheckpoint = done;
-				this.finalizeContactMetrics(contacts, threadStates);
+				this.finalizeContactMetrics(contacts, threadStates, incremental);
 				const checkpointIndex: ContactIndex = {
 					schemaVersion: 1,
 					lastSync: new Date().toISOString(),
@@ -464,7 +462,7 @@ export class GmailApi {
 
 		// Only recompute thread metrics if we processed new messages
 		if (newMessageIds.length > 0) {
-			this.finalizeContactMetrics(contacts, threadStates);
+			this.finalizeContactMetrics(contacts, threadStates, incremental);
 		}
 
 		console.debug(`[People Data Sync] Sync complete`, {
@@ -645,9 +643,16 @@ export class GmailApi {
 	// Finalize metadata pattern signals (thread count, back-and-forth, RSVP-only)
 	// into the persisted Contact records. See task #4 — metadata heuristics per
 	// John Borthwick's feedback: focus on patterns, not email content.
+	//
+	// On an incremental run (`merge`), this run's view of a thread is partial —
+	// only the messages newer than `afterDate` were fetched — so the computed
+	// values are a floor, not the truth. Merge upward against what is already
+	// persisted so a partial view can never shrink a correct value. A full
+	// rebuild sees every message and overwrites exactly.
 	private finalizeContactMetrics(
 		contacts: Record<string, Contact>,
-		threadStates: Map<string, Map<string, ThreadState>>
+		threadStates: Map<string, Map<string, ThreadState>>,
+		merge = false
 	) {
 		for (const [key, threads] of threadStates) {
 			const contact = contacts[key];
@@ -679,11 +684,17 @@ export class GmailApi {
 				}
 			}
 
-			contact.threadCount = threads.size;
-			contact.maxThreadDepth = maxDepth;
-			contact.backAndForthThreads = backAndForth;
-			contact.rsvpOnlyThreads = rsvpOnly;
-			contact.lastThreadDepth = lastThreadDepth;
+			applyThreadMetrics(
+				contact,
+				{
+					threadCount: threads.size,
+					maxThreadDepth: maxDepth,
+					backAndForthThreads: backAndForth,
+					rsvpOnlyThreads: rsvpOnly,
+					lastThreadDepth,
+				},
+				merge
+			);
 		}
 	}
 

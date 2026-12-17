@@ -82,6 +82,29 @@ var DEFAULT_SETTINGS = {
   fetchContactPhotos: false
 };
 
+// src/thread-metrics.ts
+function applyThreadMetrics(target, computed, merge) {
+  var _a, _b, _c, _d;
+  if (!merge) {
+    target.threadCount = computed.threadCount;
+    target.maxThreadDepth = computed.maxThreadDepth;
+    target.backAndForthThreads = computed.backAndForthThreads;
+    target.rsvpOnlyThreads = computed.rsvpOnlyThreads;
+    target.lastThreadDepth = computed.lastThreadDepth;
+    return;
+  }
+  target.threadCount = Math.max((_a = target.threadCount) != null ? _a : 0, computed.threadCount);
+  target.maxThreadDepth = Math.max((_b = target.maxThreadDepth) != null ? _b : 0, computed.maxThreadDepth);
+  target.backAndForthThreads = Math.max(
+    (_c = target.backAndForthThreads) != null ? _c : 0,
+    computed.backAndForthThreads
+  );
+  target.rsvpOnlyThreads = Math.max((_d = target.rsvpOnlyThreads) != null ? _d : 0, computed.rsvpOnlyThreads);
+  if (computed.lastThreadDepth > 0) {
+    target.lastThreadDepth = computed.lastThreadDepth;
+  }
+}
+
 // src/gmail-api.ts
 var GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 var GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -423,11 +446,7 @@ var GmailApi = class {
     const edges = (_c = existingIndex == null ? void 0 : existingIndex.edges) != null ? _c : [];
     let interactions = [];
     const threadStates = /* @__PURE__ */ new Map();
-    if (existingIndex && newMessageIds.length > 0) {
-      for (const key of Object.keys(contacts)) {
-        threadStates.set(key, /* @__PURE__ */ new Map());
-      }
-    }
+    const incremental = Boolean(existingIndex) && Boolean(afterDate);
     const BATCH_SIZE = 10;
     const BATCH_DELAY_MS = 100;
     const CHECKPOINT_INTERVAL = 2e3;
@@ -447,7 +466,7 @@ var GmailApi = class {
       onProgress == null ? void 0 : onProgress(done, newMessageIds.length);
       if (onCheckpoint && done - lastCheckpoint >= CHECKPOINT_INTERVAL) {
         lastCheckpoint = done;
-        this.finalizeContactMetrics(contacts, threadStates);
+        this.finalizeContactMetrics(contacts, threadStates, incremental);
         const checkpointIndex = {
           schemaVersion: 1,
           lastSync: (/* @__PURE__ */ new Date()).toISOString(),
@@ -468,7 +487,7 @@ var GmailApi = class {
       }
     }
     if (newMessageIds.length > 0) {
-      this.finalizeContactMetrics(contacts, threadStates);
+      this.finalizeContactMetrics(contacts, threadStates, incremental);
     }
     console.debug(`[People Data Sync] Sync complete`, {
       mode: afterDate ? "incremental" : "full",
@@ -610,7 +629,13 @@ var GmailApi = class {
   // Finalize metadata pattern signals (thread count, back-and-forth, RSVP-only)
   // into the persisted Contact records. See task #4 — metadata heuristics per
   // John Borthwick's feedback: focus on patterns, not email content.
-  finalizeContactMetrics(contacts, threadStates) {
+  //
+  // On an incremental run (`merge`), this run's view of a thread is partial —
+  // only the messages newer than `afterDate` were fetched — so the computed
+  // values are a floor, not the truth. Merge upward against what is already
+  // persisted so a partial view can never shrink a correct value. A full
+  // rebuild sees every message and overwrites exactly.
+  finalizeContactMetrics(contacts, threadStates, merge = false) {
     for (const [key, threads] of threadStates) {
       const contact = contacts[key];
       if (!contact) continue;
@@ -633,11 +658,17 @@ var GmailApi = class {
           lastThreadDepth = depth;
         }
       }
-      contact.threadCount = threads.size;
-      contact.maxThreadDepth = maxDepth;
-      contact.backAndForthThreads = backAndForth;
-      contact.rsvpOnlyThreads = rsvpOnly;
-      contact.lastThreadDepth = lastThreadDepth;
+      applyThreadMetrics(
+        contact,
+        {
+          threadCount: threads.size,
+          maxThreadDepth: maxDepth,
+          backAndForthThreads: backAndForth,
+          rsvpOnlyThreads: rsvpOnly,
+          lastThreadDepth
+        },
+        merge
+      );
     }
   }
   getHeader(headers, name) {
